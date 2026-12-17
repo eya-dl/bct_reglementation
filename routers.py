@@ -11,11 +11,12 @@ Contient :
 Les routers lisent l'état BCTState et retournent le nom du nœud suivant.
 """
 
-import json
+import telemetry
 from typing import Literal
 
 from config import MAX_RETRIES, MAX_REPLANS
-from tools import INTENT_PROMPT, invoke_with_full_fallback
+from config import GRADER_MAX_TOKENS
+from tools import INTENT_PROMPT, invoke_with_full_fallback, parse_json_response
 from state import BCTState
 import logging
 
@@ -43,16 +44,12 @@ class IntentRouter:
     """
 
     def classify(self, question: str) -> str:
-        result = invoke_with_full_fallback(INTENT_PROMPT, {"question": question})
-
-        try:
-            intent = json.loads(result.content).get("intent", "hors_scope")
-        except (json.JSONDecodeError, AttributeError):
+        result = invoke_with_full_fallback(INTENT_PROMPT, {"question": question}, max_tokens=GRADER_MAX_TOKENS)
+        intent, _ = parse_json_response(
+            result.content, "intent", ("reglementaire_precis", "notion_generale", "salutation", "hors_scope"))
+        if intent is None:
+            telemetry.event("intent_json_invalide")
             intent = "hors_scope"
-
-        if intent not in ("reglementaire_precis", "notion_generale", "salutation", "hors_scope"):
-            intent = "hors_scope"
-
         return intent
 
 
@@ -88,12 +85,13 @@ def route_intent(
 
 def route_hallucination(
     state: BCTState,
-) -> Literal["answer_grader", "hybrid_retriever", "final_output", "general_knowledge_generator"]:
+) -> Literal["answer_grader", "response_generator", "final_output", "general_knowledge_generator"]:
     """
     Edge conditionnel après le nœud hallucination_grader.
 
     Logique :
-      - hallucination "oui" + retries restants → retry retrieval
+      - hallucination "oui" + retries restants → nouvelle rédaction guidée par le diagnostic
+        du contrôleur (relancer la même recherche redonnait les mêmes passages)
       - hallucination "oui" + max retries atteint + intent "notion_generale"
         → bascule vers la génération par connaissance générale (hors corpus)
       - hallucination "oui" + max retries atteint + intent "reglementaire_precis"
@@ -103,8 +101,8 @@ def route_hallucination(
     if state.get("hallucination_score") == "oui":
         retry_count = state.get("retry_count", 0)
         if retry_count < MAX_RETRIES:
-            logger.info(f"   ⚠️  Hallucination détectée → retry {retry_count}/{MAX_RETRIES}")
-            return "hybrid_retriever"
+            logger.info(f"   ⚠️  Hallucination détectée → correction {retry_count}/{MAX_RETRIES}")
+            return "response_generator"
         if state.get("intent") == "notion_generale":
             logger.info("   ℹ️  Corpus insuffisant sur une notion générale → bascule connaissance générale")
             return "general_knowledge_generator"

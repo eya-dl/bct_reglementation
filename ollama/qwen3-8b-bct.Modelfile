@@ -1,0 +1,7 @@
+# Qwen3 8B pour l'assistant BCT : contexte porté à 8192 tokens.
+# Ollama limite le contexte à 4096 par défaut ; une question avec relances ou articles
+# cités le dépasse (requête refusée en 400). Créer avec :
+#   ollama create qwen3-bct:8b -f ollama/qwen3-8b-bct.Modelfile
+FROM qwen3:8b
+PARAMETER num_ctx 8192
+PARAMETER temperature 0

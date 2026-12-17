@@ -4,7 +4,7 @@ import re
 import pickle
 import unicodedata
 from collections import defaultdict
-from config import CROSS_REF_PATTERNS
+from config import CROSS_REF_PATTERNS, RETRIEVER_DEVICE
 
 
 from sentence_transformers import SentenceTransformer, CrossEncoder
@@ -139,11 +139,11 @@ def load_or_build_bm25(children: list):
 def load_resources() -> tuple:
    
     logger.info("  Chargement BGE-M3...")
-    embed_model = SentenceTransformer(EMBED_MODEL)
+    embed_model = SentenceTransformer(EMBED_MODEL, device=RETRIEVER_DEVICE)
 
 
     logger.info("  Chargement CrossEncoder (reranker)...")
-    reranker = CrossEncoder(RERANKER_MODEL, max_length=RERANKER_MAX_LEN)
+    reranker = CrossEncoder(RERANKER_MODEL, max_length=RERANKER_MAX_LEN, device=RETRIEVER_DEVICE)
 
 
     logger.info("  Connexion ChromaDB...")
@@ -241,10 +241,16 @@ def reciprocal_rank_fusion(
     sem_results:  list[dict],
     bm25_results: list[dict],
     n_final:      int = N_RERANK,
+    extra_lists:  tuple = (),
 ) -> list[dict]:
-   
+    """Fusion RRF des classements BM25 et sémantique (et de classements supplémentaires)."""
     rrf_scores: dict[str, float]  = defaultdict(float)
     chunks_map: dict[str, object] = {}
+
+    for results in extra_lists:
+        for rank, r in enumerate(results, start=1):
+            rrf_scores[r["chunk_id"]] += rrf_score(rank)
+            chunks_map.setdefault(r["chunk_id"], r["chunk"])
 
 
     for rank, r in enumerate(bm25_results, start=1):
@@ -346,13 +352,24 @@ def run_retrieval(
     bm25,
     children:        list,
     prior_doc_refs:  set[tuple[str, str]] | None = None,
+    extra_queries:   list[str] | None = None,
+    rerank_query:    str | None = None,
 ) -> tuple[list[dict], str]:
-
-   
+    """
+    Recherche hybride. `extra_queries` : formulations supplémentaires (ex. la question
+    d'origine en plus de sa réécriture) dont les résultats entrent dans la fusion RRF.
+    `rerank_query` : formulation utilisée par le reranker (défaut : `query`).
+    """
     sem_results  = semantic_search(query, model, collection, n=N_CANDIDATES)
     bm25_results = bm25_search(query, bm25, children, n=N_CANDIDATES)
-    fused        = reciprocal_rank_fusion(sem_results, bm25_results, n_final=N_RERANK)
-    ranked       = rerank(query, fused, reranker, top_n=N_RERANK)  # top_n élargi avant boost
+    extra_lists  = []
+    for q in extra_queries or []:
+        if q and q.strip() != query.strip():
+            extra_lists += [semantic_search(q, model, collection, n=N_CANDIDATES),
+                            bm25_search(q, bm25, children, n=N_CANDIDATES)]
+    fused        = reciprocal_rank_fusion(sem_results, bm25_results, n_final=N_RERANK,
+                                          extra_lists=tuple(extra_lists))
+    ranked       = rerank(rerank_query or query, fused, reranker, top_n=N_RERANK)  # top_n élargi avant boost
     ranked       = apply_prior_document_boost(ranked, prior_doc_refs)
     ranked       = ranked[:N_RESULTS]  # troncature finale après boost
     context      = build_context(ranked)
@@ -379,77 +396,87 @@ def format_sources(ranked: list[dict]) -> list[dict]:
 
 
 
+def _normalize_doc_type(raw: str | None) -> str | None:
+    """« Décret » → « decret » : les métadonnées du corpus sont sans accent."""
+    if not raw:
+        return None
+    text = unicodedata.normalize("NFKD", raw)
+    return "".join(c for c in text if not unicodedata.combining(c)).lower()
+
+
+def _chunk_of(entry):
+    """Accepte une entrée de ranked_chunks ({"chunk": SimpleChunk}), un SimpleChunk ou un dict brut."""
+    if isinstance(entry, dict) and "chunk" in entry:
+        return entry["chunk"]
+    return entry
+
+
 def extract_cross_references(chunks: list) -> list[dict]:
-    
-    references = []
-    seen = set()
+    """
+    Détecte les renvois explicites vers un article d'un autre texte (« article 5 de la
+    loi n°76-18 ») ou du même texte (« conformément à l'article 12 »).
+    Retourne [{"article": "5", "type": "loi", "number": "76-18"}, ...] sans doublon.
+    Les mentions d'un texte sans article (« la loi n°76-18 ») sont ignorées : trop
+    vagues pour désigner un passage précis.
+    """
+    references, seen = [], set()
+    for entry in chunks:
+        chunk = _chunk_of(entry)
+        if isinstance(chunk, dict):
+            text, own_type, own_number = chunk.get("text", "") or chunk.get("document", ""), None, None
+        else:
+            text = getattr(chunk, "text", "") or ""
+            own_type = getattr(chunk, "document_type", None)
+            own_number = getattr(chunk, "document_number", None)
 
-
-    for chunk in chunks:
-        text = chunk.get("text", "") or chunk.get("document", "")
-
-
+        explicit_spans = []   # « article 12 de la loi … » : pas un renvoi interne
         for pattern in CROSS_REF_PATTERNS:
             for match in pattern.finditer(text):
                 groups = match.groups()
-                # Normalise selon le pattern matché (3 groupes vs 2 vs 1)
-                if len(groups) == 3:
-                    ref = {"article": groups[0], "type": groups[1].lower(), "number": groups[2]}
-                elif len(groups) == 2:
-                    ref = {"article": None, "type": groups[0].lower(), "number": groups[1]}
+                if len(groups) == 3:        # article + texte cité
+                    explicit_spans.append(match.span())
+                    ref = {"article": groups[0], "type": _normalize_doc_type(groups[1]), "number": groups[2]}
+                elif len(groups) == 1 and own_number:   # renvoi interne au même texte
+                    if any(start <= match.start(1) < end for start, end in explicit_spans):
+                        continue
+                    ref = {"article": groups[0], "type": own_type, "number": own_number}
                 else:
-                    ref = {"article": groups[0], "type": None, "number": None}
-
-
+                    continue
                 key = (ref["type"], ref["number"], ref["article"])
                 if key not in seen:
                     seen.add(key)
                     references.append(ref)
-
-
     return references
 
 
-
-
-def fetch_chunks_by_reference(references: list[dict], existing_ids: set, collection, top_k_per_ref: int = 2) -> list:
-   
-    additional_chunks = []
-
-
+def fetch_chunks_by_reference(references: list[dict], existing_ids: set, collection,
+                              max_chunks: int = 2) -> list[dict]:
+    """
+    Va chercher dans ChromaDB les articles cités qui ne sont pas déjà dans le contexte.
+    Filtre sur les vraies métadonnées (document_number, document_type), puis sur le
+    numéro d'article dans article_title (« Article 5 », « Article 5 (nouveau) »…).
+    Retourne des entrées au format de ranked_chunks, marquées cross_referenced=True.
+    """
+    added: list[dict] = []
     for ref in references:
-        where_filter = {}
-        if ref.get("number"):
-            where_filter["number"] = ref["number"]
-        if ref.get("article"):
-            where_filter["article_ref"] = ref["article"]
-
-
-        if not where_filter:
+        if len(added) >= max_chunks:
+            break
+        if not ref.get("number") or not ref.get("article"):
             continue
-
-
+        where = {"document_number": ref["number"]}
+        if ref.get("type"):
+            where = {"$and": [where, {"document_type": ref["type"]}]}
         try:
-            results = collection.get(
-                where=where_filter,
-                limit=top_k_per_ref,
-                include=["documents", "metadatas"]
-            )
+            res = collection.get(where=where, include=["documents", "metadatas"])
         except Exception as e:
             logger.info(f"   ⚠️ Erreur lookup cross-référence {ref} : {e}")
             continue
-
-
-        for doc, meta, chunk_id in zip(results.get("documents", []), results.get("metadatas", []), results.get("ids", [])):
-            if chunk_id in existing_ids:
+        article_re = re.compile(rf"^\s*article\s+{re.escape(ref['article'])}\b", re.IGNORECASE)
+        for doc, meta, chunk_id in zip(res.get("documents") or [], res.get("metadatas") or [], res.get("ids") or []):
+            if chunk_id in existing_ids or not article_re.match(meta.get("article_title") or ""):
                 continue
-            additional_chunks.append({
-                "text": doc,
-                "metadata": meta,
-                "id": chunk_id,
-                "cross_referenced": True,  # marqueur pour l'affichage/debug
-            })
+            added.append({"chunk_id": chunk_id, "chunk": _meta_to_chunk(doc, meta),
+                          "rerank_score": 0.0, "rrf_score": 0.0, "cross_referenced": True})
             existing_ids.add(chunk_id)
-
-
-    return additional_chunks
+            break   # un passage par article cité suffit
+    return added

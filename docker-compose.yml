@@ -5,15 +5,23 @@ services:
     container_name: bct-assistant
     ports:
       - "8501:8501"
-    # Clés OpenRouter et choix des modèles (jamais copiés dans l'image)
+    # Fournisseur LLM, clés et modèles (jamais copiés dans l'image)
     env_file: .env
+    environment:
+      # Mode LLM_PROVIDER=local : Ollama tourne sur l'hôte, joignable depuis le conteneur
+      LOCAL_LLM_BASE_URL: ${LOCAL_LLM_BASE_URL_DOCKER:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Index générés en local (non versionnés) : doivent exister avant le lancement
       - ./chroma_db:/app/chroma_db
       - ./bm25_store.pkl:/app/bm25_store.pkl
       # Modèles bge-m3 + reranker (~6,5 Go) téléchargés au 1er démarrage puis conservés
       - hf_models:/models
+      # Mémoire : comptes, profils, conversations, cache des réponses (données personnelles)
+      - bct_data:/app/data
     restart: unless-stopped
 
 volumes:
   hf_models:
+  bct_data:

@@ -7,7 +7,7 @@ La chaîne d'ingestion (Docling, marker…) n'y est pas : les index sont constru
 
 | Élément | Rôle |
 |---|---|
-| `.env` | `OPENROUTER_API_KEY_1…`, `OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODELS` |
+| `.env` | fournisseur LLM et modèles (voir `.env.example`) |
 | `chroma_db/` | index vectoriel bge-m3 (collection `reglementation_bct`) |
 | `bm25_store.pkl` | index BM25 ; **doit exister** : sinon Docker crée un dossier à sa place |
 
@@ -28,6 +28,23 @@ docker compose logs -f
 ```
 
 L'app est prête quand le journal affiche « Graphe compilé ».
+
+## LLM hébergé en interne (Ollama)
+
+Avec `LLM_PROVIDER=local` dans `.env`, aucune question ne sort du poste : le conteneur
+appelle Ollama sur l'hôte (`host.docker.internal:11434`). Ollama doit écouter sur toutes
+les interfaces : variable d'environnement Windows `OLLAMA_HOST=0.0.0.0`, puis redémarrer Ollama.
+Créer d'abord le modèle à contexte 8192 tokens :
+`ollama pull qwen3:4b-instruct` puis `ollama create qwen3-bct:4b -f ollama/qwen3-4b-bct.Modelfile`.
+
+## Mémoire des utilisateurs
+
+Comptes (mots de passe hachés scrypt), profils, conversations et cache des réponses sont
+dans le volume `bct_data` (fichier SQLite `bct_memory.db`). Sauvegarde :
+
+```powershell
+docker compose cp bct-assistant:/app/data/bct_memory.db ./sauvegarde_memoire.db
+```
 
 ## Réutiliser les modèles déjà téléchargés sur le poste
 

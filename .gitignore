@@ -35,3 +35,6 @@ demo/output/_work/
 
 # Tests
 .pytest_cache/
+
+# Mémoire locale : comptes, historiques (données personnelles)
+data/

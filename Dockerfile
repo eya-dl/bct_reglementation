@@ -24,7 +24,7 @@ COPY pdf_chunks/*_clean.md ./pdf_chunks/
 
 # Index (chroma_db/, bm25_store.pkl) et modèles (/models) sont montés en volumes :
 # voir docker-compose.yml.
-RUN useradd --create-home --uid 1000 app && mkdir -p /models && chown -R app:app /app /models
+RUN useradd --create-home --uid 1000 app && mkdir -p /models /app/data && chown -R app:app /app /models
 USER app
 
 EXPOSE 8501

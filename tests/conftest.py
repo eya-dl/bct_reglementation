@@ -14,6 +14,8 @@ os.environ.setdefault("OPENROUTER_API_KEY", "sk-test-factice")
 import tools  # noqa: E402  (doit être importé après la variable d'environnement)
 from retriever import SimpleChunk  # noqa: E402
 
+CHAT_REEL = tools._chat   # la vraie fonction, pour les tests qui simulent le client OpenAI
+
 
 @pytest.fixture(autouse=True)
 def bloque_appels_llm(monkeypatch):
@@ -21,6 +23,15 @@ def bloque_appels_llm(monkeypatch):
     def _interdit(*args, **kwargs):
         raise AssertionError("Appel LLM réel interdit dans les tests : utiliser une doublure")
     monkeypatch.setattr(tools, "_chat", _interdit)
+
+
+@pytest.fixture(autouse=True)
+def memoire_temporaire(monkeypatch, tmp_path):
+    """Chaque test a sa propre base mémoire (jamais data/bct_memory.db)."""
+    import memory
+    store = memory.MemoryStore(tmp_path / "memoire_test.db")
+    monkeypatch.setattr(memory, "_store", store)
+    return store
 
 
 def make_chunk(chunk_id="c1", text="texte", document_type="circulaire",

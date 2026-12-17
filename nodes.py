@@ -3,13 +3,15 @@ nodes.py — Nœuds du graphe LangGraph BCT (un nœud = une étape du pipeline a
 """
 import logging
 
-from config import LLM_PROVIDER, HORS_SCOPE_REPONSE, NOTION_GENERALE_DISCLAIMER, SALUTATION_REPONSE, MAX_SUBQUESTIONS
+import memory
+import telemetry
+from config import REWRITE_FIRST_PASS, DUAL_QUERY_RETRIEVAL, MAX_CROSS_REF_CHUNKS, CACHE_ENABLED, CACHE_TTL_DAYS, PARALLEL_GRADERS, LLM_PROVIDER, HORS_SCOPE_REPONSE, NOTION_GENERALE_DISCLAIMER, SALUTATION_REPONSE, MAX_SUBQUESTIONS
 from state import BCTState
 from tools import (
     CONTEXTUALIZE_PROMPT, GENERAL_KNOWLEDGE_PROMPT, REWRITER_PROMPT, REWRITER_ANAPHORA_PROMPT,
     generate, invoke_with_full_fallback, format_subanswers_context,
 )
-from retriever import extract_cross_references, fetch_chunks_by_reference, run_retrieval, format_sources
+from retriever import build_context, extract_cross_references, fetch_chunks_by_reference, run_retrieval, format_sources
 from evaluators import hallucination_grader, answer_grader
 from routers import intent_router
 from decomposer import is_composite, split_into_subquestions
@@ -23,6 +25,37 @@ _reranker   = None
 _collection = None
 _bm25       = None
 _children   = None
+
+
+_cache_namespace = "sans-version"
+
+
+def set_cache_namespace(namespace: str) -> None:
+    """Version du corpus, des modèles et des prompts : la changer invalide le cache."""
+    global _cache_namespace
+    _cache_namespace = namespace
+
+
+def node_cache_lookup(state: BCTState) -> dict:
+    """
+    Après contextualisation (la question est autonome), cherche une réponse validée
+    déjà produite pour la même question et le même profil. Évite tout le reste du graphe.
+    """
+    if not CACHE_ENABLED:
+        return {"cache_key": None, "cache_hit": False}
+    key = memory.cache_key(state["question"], state.get("user_profile"), _cache_namespace)
+    try:
+        hit = memory.get_store().cache_get(key, CACHE_TTL_DAYS * 86400)
+    except Exception as e:                      # le cache ne doit jamais bloquer une réponse
+        logger.warning(f" [Cache] indisponible : {e}")
+        return {"cache_key": None, "cache_hit": False}
+    if hit is None:
+        logger.info(" [Cache] absent")
+        return {"cache_key": key, "cache_hit": False}
+    logger.info(" [Cache] réponse réutilisée")
+    telemetry.event("cache_hit")
+    return {"cache_key": key, "cache_hit": True, "final_answer": hit["answer"],
+            "sources": hit["sources"], "intent": hit["intent"], "answer_validated": True}
 
 
 def inject_resources(model, reranker, collection, bm25, children):
@@ -121,6 +154,12 @@ def node_query_rewriter(state: BCTState) -> dict:
 
     idx = state.get("current_sub_index", 0)
     sub_questions = state.get("sub_questions") or [state["question"]]
+    replanning = state.get("answer_score") == "non_utile"
+
+    if idx == 0 and not replanning and not REWRITE_FIRST_PASS:
+        # Premier passage : la question telle quelle cherche aussi bien (voir config), sans appel LLM
+        logger.info("   premier passage : question utilisée telle quelle")
+        return {"rewritten_query": state["question"], "replan_count": state.get("replan_count", 0)}
 
     if idx > 0:
         reference_question = sub_questions[idx - 1]
@@ -140,9 +179,7 @@ def node_query_rewriter(state: BCTState) -> dict:
 
     return {
         "rewritten_query": rewritten,
-        "replan_count":    state.get("replan_count", 0) + 1
-        if state.get("answer_score") == "non_utile"
-        else state.get("replan_count", 0),
+        "replan_count":    state.get("replan_count", 0) + 1 if replanning else state.get("replan_count", 0),
     }
 # ══════════════════════════════════════════════════════════════════════════════
 #  NŒUD 5 — HYBRID RETRIEVER
@@ -168,9 +205,14 @@ def node_hybrid_retriever(state: BCTState) -> dict:
             logger.info(f"   📎 Biais documentaire actif : {prior_doc_refs}")
 
 
+    retrieval_options = {}
+    if DUAL_QUERY_RETRIEVAL and state.get("rewritten_query"):
+        # La réécriture enrichit la requête mais peut la faire dériver : on cherche aussi
+        # avec la question telle quelle, et le reranker juge sur la question telle quelle.
+        retrieval_options = {"extra_queries": [state["question"]], "rerank_query": state["question"]}
     ranked, context = run_retrieval(
         query, _model, _reranker, _collection, _bm25, _children,
-        prior_doc_refs=prior_doc_refs,
+        prior_doc_refs=prior_doc_refs, **retrieval_options,
     )
 
     logger.info(f"   {len(ranked)} chunks retenus après reranking :")
@@ -197,14 +239,22 @@ def node_response_generator(state: BCTState) -> dict:
     Génère la réponse finale via le LLM (OpenRouter).
     Utilise le contexte formaté produit par le retriever.
     """
-    logger.info(f" [Response Generator] provider={LLM_PROVIDER}")
+    correction = state.get("hallucination_score") == "oui"
+    logger.info(f" [Response Generator] provider={LLM_PROVIDER}{' (correction)' if correction else ''}")
+    options = {"feedback": state.get("grader_feedback") or "affirmations non vérifiables"} if correction else {}
     answer = generate(
         query=state["question"],
         context=state.get("context", ""),
         provider=LLM_PROVIDER,
+        profile=state.get("user_profile"),
+        **options,
     )
     logger.info(f"   Réponse : {len(answer)} caractères")
-    return {"generation": answer}
+    update = {"generation": answer}
+    if correction:
+        telemetry.event("corrections")
+        update["retry_count"] = state.get("retry_count", 0) + 1
+    return update
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -215,14 +265,25 @@ def node_hallucination_grader(state: BCTState) -> dict:
     """
     Évalue si la réponse est ancrée dans les chunks récupérés.
     Délègue à evaluators.HallucinationGrader.
+
+    Si PARALLEL_GRADERS : le contrôle de pertinence (AnswerGrader) est lancé en
+    parallèle ; son verdict est rangé dans answer_score et réutilisé par
+    node_answer_grader (seul chemin vers ce nœud : toujours frais).
     """
     logger.info(" [Hallucination Grader]")
-    score = hallucination_grader.grade(
+    pending = None
+    if PARALLEL_GRADERS:
+        pending = telemetry.run_in_parallel(
+            "answer_grader", answer_grader.grade,
+            question=state["question"], generation=state.get("generation", ""),
+        )
+    score, analyse = hallucination_grader.grade_with_analysis(
         context=state.get("context", ""),
         generation=state.get("generation", ""),
     )
     logger.info(f"   → hallucination = {score}")
-    return {"hallucination_score": score}
+    return {"hallucination_score": score, "grader_feedback": analyse,
+            "answer_score": pending.result() if pending else None}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -235,10 +296,12 @@ def node_answer_grader(state: BCTState) -> dict:
     Délègue à evaluators.AnswerGrader.
     """
     logger.info(" [Answer Grader]")
-    score = answer_grader.grade(
-        question=state["question"],
-        generation=state.get("generation", ""),
-    )
+    score = state.get("answer_score")        # déjà calculé en parallèle (PARALLEL_GRADERS)
+    if score is None:
+        score = answer_grader.grade(
+            question=state["question"],
+            generation=state.get("generation", ""),
+        )
     logger.info(f"   → pertinence = {score}")
     return {"answer_score": score}
 
@@ -274,6 +337,7 @@ def node_store_sub_answer(state: BCTState) -> dict:
         "context": None,
         "generation": None,
         "hallucination_score": None,
+        "grader_feedback": None,
         "answer_score": None,
         "retry_count": 0,
         "replan_count": 0,
@@ -298,6 +362,8 @@ def node_final_output(state: BCTState) -> dict:
 
     sub_questions = state.get("sub_questions") or [state["question"]]
     idx = state.get("current_sub_index", 0)
+    # Toutes les sous-questions sont passées par store_sub_answer = réponses validées
+    validated = idx >= len(sub_questions)
 
     if idx < len(sub_questions):
         current_q = sub_questions[idx]
@@ -315,6 +381,7 @@ def node_final_output(state: BCTState) -> dict:
     return {
         "final_answer": final_answer,
         "sources": collected_sources,
+        "answer_validated": validated,
     }
 
 
@@ -383,38 +450,34 @@ def node_contextualize(state: BCTState) -> dict:
 
 def node_cross_reference(state: BCTState) -> dict:
     """
-    Détecte les références croisées explicites dans les chunks retenus
-    (ex: "conformément à l'article 12 de la loi n°76-18") et enrichit
-    le contexte avec les chunks correspondants s'ils manquent.
+    Détecte les renvois explicites dans les passages retenus (ex : « conformément à
+    l'article 5 de la loi n°76-18 ») et ajoute au contexte les articles cités qui
+    manquent, pour que la réponse puisse s'appuyer dessus.
     """
     chunks = state.get("ranked_chunks") or []
     logger.info(f"\n [Cross Reference] analyse de {len(chunks)} chunks retenus")
-
     if not chunks:
         return {}
 
     references = extract_cross_references(chunks)
-
     if not references:
         logger.info("   → aucune référence croisée détectée")
         return {}
-
     logger.info(f"   → {len(references)} référence(s) détectée(s) : {references}")
 
-    existing_ids = {c.get("id") or c.get("metadata", {}).get("chunk_id") for c in chunks}
-    additional_chunks = fetch_chunks_by_reference(references, existing_ids, _collection)  # _collection injecté comme le reste
-
-    if not additional_chunks:
-        logger.info("   → aucune référence supplémentaire trouvée dans la base")
+    existing_ids = {c.get("chunk_id") for c in chunks}
+    additional = fetch_chunks_by_reference(references, existing_ids, _collection, max_chunks=MAX_CROSS_REF_CHUNKS)
+    if not additional:
+        logger.info("   → articles cités déjà présents ou introuvables")
         return {}
 
-    logger.info(f"   ⭐ {len(additional_chunks)} chunk(s) ajouté(s) par cross-référence")
-
-    return {"ranked_chunks": chunks + additional_chunks}
-
+    telemetry.event("renvois_ajoutes")
+    logger.info(f"   ⭐ {len(additional)} article(s) cité(s) ajouté(s) au contexte")
+    enriched = chunks + additional
+    return {"ranked_chunks": enriched, "context": build_context(enriched)}
 
 
 def node_general_knowledge(state):
-    result = invoke_with_full_fallback(GENERAL_KNOWLEDGE_PROMPT, {"question": state["question"]})
+    result = invoke_with_full_fallback(GENERAL_KNOWLEDGE_PROMPT, {"question": state["question"]}, tier="principal")
     answer = result.content + NOTION_GENERALE_DISCLAIMER
     return {**state, "generation": answer}

@@ -1,10 +1,13 @@
 import streamlit as st
 import time
 import base64
-from dataclasses import dataclass
+import html
+from dataclasses import asdict, dataclass
 from typing import Optional
 from pipeline import ask_bct
 import logging
+import memory
+from config import MAX_QUESTION_CHARS, QUESTIONS_PER_HOUR
 
 logger = logging.getLogger(__name__)
 
@@ -263,6 +266,42 @@ header[data-testid="stHeader"] {
     background-color: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.18);
     color: #F1F2F5;
+}
+
+/* Sélecteurs du profil (fond sombre lisible) */
+[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+    background-color: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.18);
+}
+
+/* Liste des conversations : boutons discrets, alignés à gauche */
+[data-testid="stSidebar"] .st-key-bct-convs div.stButton > button {
+    border: none;
+    justify-content: flex-start;
+    text-align: left;
+    color: #E8E9ED;
+    font-weight: 400;
+    padding: 4px 8px;
+}
+[data-testid="stSidebar"] .st-key-bct-convs div.stButton > button:hover {
+    background-color: rgba(255,255,255,0.08);
+    color: #FFFFFF;
+}
+[data-testid="stSidebar"] .st-key-bct-convs div.stButton > button[kind="primary"] {
+    background-color: rgba(200,164,90,0.18);
+    color: var(--gold-light);
+}
+
+.bct-sidebar-user {
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+}
+
+.bct-cache-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: #8A93A3;
+    margin-top: 4px;
 }
 
 /* -------------------------------------------------------------- */
@@ -596,11 +635,11 @@ class RetrievedChunk:
 # PIPELINE
 # ──────────────────────────────────────────────────────────────────────────
 
-def run_pipeline(query, conversation_history=None):
+def run_pipeline(query, conversation_history=None, user_profile=None):
     """Exécute le pipeline BCT et retourne la réponse ainsi que les sources
     citées, présentées de façon lisible pour un utilisateur métier."""
 
-    result = ask_bct(query, conversation_history=conversation_history)
+    result = ask_bct(query, conversation_history=conversation_history, user_profile=user_profile)
 
     chunks = []
     for source in result["sources"]:
@@ -616,6 +655,7 @@ def run_pipeline(query, conversation_history=None):
     return {
         "answer": result["final_answer"],
         "chunks": chunks,
+        "cache_hit": result.get("cache_hit", False),
     }
 
 
@@ -721,9 +761,9 @@ def render_sources(chunks):
             st.markdown(
                 f"""
                 <div class="source-card">
-                    <div class="source-ref">{chunk.document_title} n° {chunk.document_number}</div>
-                    <div class="source-article">{article_line}</div>
-                    <div class="source-text">{chunk.text}</div>
+                    <div class="source-ref">{html.escape(str(chunk.document_title))} n° {html.escape(str(chunk.document_number))}</div>
+                    <div class="source-article">{html.escape(article_line)}</div>
+                    <div class="source-text">{html.escape(chunk.text)}</div>
                 </div>
                 """,
                 unsafe_allow_html=True
@@ -750,6 +790,129 @@ def render_message_row(role: str, key: str, avatar_uri: str, label: str, content
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# MÉMOIRE — compte, profil, conversations (SQLite local, voir memory.py)
+# ──────────────────────────────────────────────────────────────────────────
+
+store = memory.get_store()
+
+for _key, _default in (("user", None), ("messages", []), ("conversation_id", None)):
+    if _key not in st.session_state:
+        st.session_state[_key] = _default
+
+
+def open_conversation(conversation_id):
+    """Recharge une conversation enregistrée (messages et sources)."""
+    user_id = st.session_state.user["id"]
+    st.session_state.conversation_id = conversation_id
+    st.session_state.messages = [
+        {"role": m["role"], "content": m["content"],
+         "chunks": [RetrievedChunk(**c) for c in m["sources"]]}
+        for m in store.get_messages(user_id, conversation_id)
+    ]
+
+
+def start_new_conversation():
+    st.session_state.conversation_id = None
+    st.session_state.messages = []
+
+
+def logout():
+    for key in ("user", "messages", "conversation_id"):
+        st.session_state.pop(key, None)
+
+
+def save_message(role, content, chunks=None):
+    """Enregistre un message ; crée la conversation au premier message."""
+    user_id = st.session_state.user["id"]
+    try:
+        if st.session_state.conversation_id is None:
+            st.session_state.conversation_id = store.create_conversation(user_id, content)
+        store.add_message(user_id, st.session_state.conversation_id, role, content,
+                          [asdict(c) for c in (chunks or [])])
+    except Exception as e:   # l'historique ne doit jamais empêcher de répondre
+        logger.warning(f"[BCT Assistant] Historique non enregistré : {e}")
+
+
+def render_cache_note():
+    st.markdown('<div class="bct-cache-note">Réponse déjà vérifiée, réutilisée instantanément</div>',
+                unsafe_allow_html=True)
+
+
+def render_masthead():
+    st.markdown(
+        f"""
+        <div class="bct-masthead">
+            <div class="bct-masthead-row">
+                <div class="bct-masthead-left">
+                    <div class="bct-masthead-crest">
+                        <img src="{LOGO_WHITE_DATA_URI}" alt="Emblème BCT"/>
+                    </div>
+                    <div class="bct-masthead-text">
+                        <div class="bct-eyebrow">Banque Centrale de Tunisie</div>
+                        <div class="bct-title">
+                            Assistant Réglementaire des Changes
+                            <span class="bct-pillars"><span></span><span></span><span></span><span></span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bct-masthead-meta">
+                    <div class="bct-masthead-meta-label">Réglementation des changes</div>
+                    <div class="bct-masthead-meta-value">1975 — 2024</div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def render_login():
+    """Connexion ou création de compte ; chaque utilisateur ne voit que sa mémoire."""
+    render_masthead()
+    _, center, _ = st.columns([1, 1.3, 1])
+    with center:
+        tab_login, tab_signup = st.tabs(["Se connecter", "Créer un compte"])
+        with tab_login:
+            with st.form("bct-login"):
+                username = st.text_input("Identifiant")
+                password = st.text_input("Mot de passe", type="password")
+                if st.form_submit_button("Se connecter", use_container_width=True):
+                    try:
+                        st.session_state.user = store.authenticate(username, password)
+                        start_new_conversation()
+                        st.rerun()
+                    except memory.AuthError as e:
+                        st.error(str(e))
+        with tab_signup:
+            with st.form("bct-signup"):
+                username = st.text_input("Identifiant", help="3 à 32 caractères : lettres, chiffres, . _ -")
+                password = st.text_input("Mot de passe", type="password",
+                                         help=f"Au moins {memory.MIN_PASSWORD_LEN} caractères")
+                confirm = st.text_input("Confirmer le mot de passe", type="password")
+                if st.form_submit_button("Créer le compte", use_container_width=True):
+                    if password != confirm:
+                        st.error("Les deux mots de passe sont différents.")
+                    else:
+                        try:
+                            store.register(username, password)
+                            st.session_state.user = store.authenticate(username, password)
+                            start_new_conversation()
+                            st.rerun()
+                        except memory.AuthError as e:
+                            st.error(str(e))
+        st.caption("Vos conversations et votre profil sont enregistrés localement, "
+                   "et visibles uniquement depuis votre compte.")
+
+
+if st.session_state.user is None:
+    render_login()
+    st.stop()
+
+USER = st.session_state.user
+profile = store.get_profile(USER["id"])
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # SIDEBAR
 # ──────────────────────────────────────────────────────────────────────────
 
@@ -770,13 +933,45 @@ with st.sidebar:
     )
 
     st.markdown('<div class="bct-section-label">Utilisateur</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="bct-sidebar-user">Connecté : <b>{html.escape(USER["username"])}</b></div>',
+                unsafe_allow_html=True)
+    if st.button("Se déconnecter", use_container_width=True):
+        logout()
+        st.rerun()
 
-    user_name = st.text_input(
-        "Votre nom",
-        value=st.session_state.get("user_name", ""),
-        placeholder="Ex : Eya"
+    st.markdown('<div class="bct-section-label">Mon profil</div>', unsafe_allow_html=True)
+    profil_keys, niveau_keys = list(memory.PROFILS), list(memory.NIVEAUX)
+    new_profil = st.selectbox(
+        "Je suis", profil_keys, index=profil_keys.index(profile["profil"]),
+        format_func=memory.PROFILS.get,
+        help="Adapte la forme des réponses (vocabulaire, points mis en avant), jamais les règles.",
     )
-    st.session_state.user_name = user_name
+    new_niveau = st.selectbox(
+        "Niveau de détail", niveau_keys, index=niveau_keys.index(profile["niveau"]),
+        format_func=memory.NIVEAUX.get,
+    )
+    if (new_profil, new_niveau) != (profile["profil"], profile["niveau"]):
+        store.set_profile(USER["id"], new_profil, new_niveau)
+        profile = {"profil": new_profil, "niveau": new_niveau}
+
+    st.markdown('<div class="bct-section-label">Conversations</div>', unsafe_allow_html=True)
+    if st.button("＋ Nouvelle conversation", use_container_width=True):
+        start_new_conversation()
+        st.rerun()
+
+    with st.container(key="bct-convs"):
+        for conv in store.list_conversations(USER["id"], limit=15):
+            is_current = conv["id"] == st.session_state.conversation_id
+            if st.button(conv["title"], key=f"conv-{conv['id']}", use_container_width=True,
+                         type="primary" if is_current else "secondary"):
+                open_conversation(conv["id"])
+                st.rerun()
+
+    if st.session_state.conversation_id is not None:
+        if st.button("Supprimer cette conversation", use_container_width=True):
+            store.delete_conversation(USER["id"], st.session_state.conversation_id)
+            start_new_conversation()
+            st.rerun()
 
     st.markdown('<div class="bct-section-label">Affichage</div>', unsafe_allow_html=True)
 
@@ -785,14 +980,13 @@ with st.sidebar:
         value=True
     )
 
-    st.markdown('<div class="bct-section-label">Session</div>', unsafe_allow_html=True)
-
-    if st.button(
-        "Réinitialiser la conversation",
-        use_container_width=True
-    ):
-        st.session_state.messages = []
-        st.rerun()
+    with st.expander("Mes données"):
+        st.caption("Supprime définitivement votre compte, votre profil et toutes vos conversations.")
+        confirm_delete = st.checkbox("Je confirme la suppression")
+        if st.button("Supprimer mon compte", use_container_width=True, disabled=not confirm_delete):
+            store.delete_user(USER["id"])
+            logout()
+            st.rerun()
 
     st.markdown(
         """
@@ -809,11 +1003,8 @@ with st.sidebar:
 # SESSION
 # ──────────────────────────────────────────────────────────────────────────
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-user_initial = (st.session_state.get("user_name") or "U").strip()[:1].upper() or "U"
-user_label = (st.session_state.get("user_name") or "Vous").strip() or "Vous"
+user_initial = USER["username"][:1].upper() or "U"
+user_label = USER["username"]
 USER_AVATAR = make_user_avatar(user_initial)
 ASSISTANT_AVATAR = make_assistant_avatar()
 
@@ -822,31 +1013,7 @@ ASSISTANT_AVATAR = make_assistant_avatar()
 # EN-TÊTE
 # ──────────────────────────────────────────────────────────────────────────
 
-st.markdown(
-    f"""
-    <div class="bct-masthead">
-        <div class="bct-masthead-row">
-            <div class="bct-masthead-left">
-                <div class="bct-masthead-crest">
-                    <img src="{LOGO_WHITE_DATA_URI}" alt="Emblème BCT"/>
-                </div>
-                <div class="bct-masthead-text">
-                    <div class="bct-eyebrow">Banque Centrale de Tunisie</div>
-                    <div class="bct-title">
-                        Assistant Réglementaire des Changes
-                        <span class="bct-pillars"><span></span><span></span><span></span><span></span></span>
-                    </div>
-                </div>
-            </div>
-            <div class="bct-masthead-meta">
-                <div class="bct-masthead-meta-label">Réglementation des changes</div>
-                <div class="bct-masthead-meta-value">1975 — 2024</div>
-            </div>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+render_masthead()
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -858,6 +1025,8 @@ for i, msg in enumerate(st.session_state.messages):
     def _make_renderer(m):
         def _renderer():
             st.markdown(m["content"])
+            if m.get("cache_hit"):
+                render_cache_note()
             if m["role"] == "assistant" and show_sources:
                 render_sources(m.get("chunks"))
         return _renderer
@@ -890,8 +1059,13 @@ st.markdown(
 st.markdown('<div class="bct-input-wrap">', unsafe_allow_html=True)
 
 question = st.chat_input(
-    "Ex : Quelles sont les modalités de rapatriement des devises à l'export ?"
+    "Ex : Quelles sont les modalités de rapatriement des devises à l'export ?",
+    max_chars=MAX_QUESTION_CHARS,
 )
+
+if question and QUESTIONS_PER_HOUR and store.questions_last_hour(USER["id"]) >= QUESTIONS_PER_HOUR:
+    st.warning(f"Limite de {QUESTIONS_PER_HOUR} questions par heure atteinte. Merci de réessayer un peu plus tard.")
+    question = None
 
 st.markdown('</div>', unsafe_allow_html=True)
 
@@ -903,6 +1077,8 @@ if question:
             "content": question
         }
     )
+    new_conversation = st.session_state.conversation_id is None
+    save_message("user", question)
 
     render_message_row("user", "live-q", USER_AVATAR, user_label, lambda: st.markdown(question))
 
@@ -941,7 +1117,8 @@ if question:
             try:
                 result = run_pipeline(
                     query=question,
-                    conversation_history=history_for_context
+                    conversation_history=history_for_context,
+                    user_profile=profile,
                 )
             except Exception as e:
                 # La trace technique complète (ex: RuntimeError clés/modèles OpenRouter
@@ -963,6 +1140,9 @@ if question:
 
                 placeholder.markdown(result["answer"])
 
+                if result.get("cache_hit"):
+                    render_cache_note()
+
                 if show_sources:
                     render_sources(result["chunks"])
 
@@ -983,8 +1163,14 @@ if question:
                 "role": "assistant",
                 "content": result["answer"],
                 "chunks": result["chunks"],
+                "cache_hit": result.get("cache_hit", False),   # note conservée après le rerun
             }
         )
+        save_message("assistant", result["answer"], result["chunks"])
+
+    # Nouvelle conversation : la faire apparaître tout de suite dans la barre latérale
+    if new_conversation:
+        st.rerun()
 
 
 # ──────────────────────────────────────────────────────────────────────────

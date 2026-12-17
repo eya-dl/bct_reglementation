@@ -7,6 +7,7 @@ from retriever import (
     build_context,
     compute_boost,
     extract_cross_references,
+    fetch_chunks_by_reference,
     extract_numbers,
     format_sources,
     normalize,
@@ -92,13 +93,61 @@ def test_format_sources():
     }]
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Bug connu : node_cross_reference passe des ranked_chunks ({'chunk': SimpleChunk}) "
-    "alors que extract_cross_references lit chunk['text'] : aucun renvoi n'est jamais détecté."
-))
 def test_renvois_detectes_dans_les_ranked_chunks():
+    """Régression : les ranked_chunks ({'chunk': SimpleChunk}) n'étaient jamais analysés."""
     ranked = [make_ranked(make_chunk(text="Conformément à l'article 12 de la loi n°76-18"))]
-    assert extract_cross_references(ranked)
+    assert extract_cross_references(ranked) == [{"article": "12", "type": "loi", "number": "76-18"}]
+
+
+def test_renvoi_vers_un_decret_normalise_sans_accent():
+    ranked = [make_ranked(make_chunk(text="prévues par l'Article 25\ndu décret n° 77-608"))]
+    assert extract_cross_references(ranked) == [{"article": "25", "type": "decret", "number": "77-608"}]
+
+
+def test_renvoi_interne_au_meme_texte():
+    ranked = [make_ranked(make_chunk(text="conformément à l'article 3 ci-dessus", document_number="2007-04"))]
+    assert extract_cross_references(ranked) == [{"article": "3", "type": "circulaire", "number": "2007-04"}]
+
+
+def test_mention_d_un_texte_sans_article_ignoree():
+    ranked = [make_ranked(make_chunk(text="Les dispositions de la loi n°76-18 restent applicables."))]
+    assert extract_cross_references(ranked) == []
+
+
+class FausseCollection:
+    """Doublure de collection ChromaDB : get(where=...) sur des métadonnées réelles."""
+    def __init__(self, entrees):
+        self.entrees, self.filtres = entrees, []
+
+    def get(self, where, include):
+        self.filtres.append(where)
+        conds = where["$and"] if "$and" in where else [where]
+        ok = [e for e in self.entrees if all(e[1].get(k) == v for c in conds for k, v in c.items())]
+        return {"ids": [e[0] for e in ok], "documents": [e[2] for e in ok], "metadatas": [e[1] for e in ok]}
+
+
+def _meta(numero, article, type_="loi"):
+    return {"chunk_id": f"{numero}-{article}", "document_number": numero, "document_type": type_,
+            "article_title": article}
+
+
+def test_fetch_trouve_l_article_cite_par_les_vraies_metadonnees():
+    col = FausseCollection([
+        ("76-18-Article 1", _meta("76-18", "Article 1"), "Art. 1"),
+        ("76-18-Article 12", _meta("76-18", "Article 12"), "Texte de l'article 12"),
+        ("76-18-Article 120", _meta("76-18", "Article 120"), "Pas celui-ci"),
+    ])
+    ajout = fetch_chunks_by_reference([{"article": "12", "type": "loi", "number": "76-18"}], set(), col)
+    assert [a["chunk"].text for a in ajout] == ["Texte de l'article 12"]
+    assert ajout[0]["cross_referenced"] and ajout[0]["rerank_score"] == 0.0
+    assert col.filtres == [{"$and": [{"document_number": "76-18"}, {"document_type": "loi"}]}]
+
+
+def test_fetch_ignore_les_passages_deja_presents_et_plafonne():
+    col = FausseCollection([(f"76-18-Article {n}", _meta("76-18", f"Article {n}"), f"art {n}") for n in (1, 2, 3)])
+    refs = [{"article": str(n), "type": "loi", "number": "76-18"} for n in (1, 2, 3)]
+    ajout = fetch_chunks_by_reference(refs, {"76-18-Article 1"}, col, max_chunks=1)
+    assert [a["chunk_id"] for a in ajout] == ["76-18-Article 2"]
 
 
 def test_extract_cross_references_sur_texte_brut():
