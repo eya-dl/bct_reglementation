@@ -1,0 +1,47 @@
+1
+00:00:03,020 --> 00:00:06,062
+Posons maintenant une question réglementaire précise,
+
+2
+00:00:06,062 --> 00:00:09,260
+sur le rapatriement des recettes d'exportation.
+
+3
+00:00:48,300 --> 00:00:51,741
+La réponse cite les textes. En ouvrant les sources,
+
+4
+00:00:51,741 --> 00:00:54,103
+on retrouve chaque passage utilisé,
+
+5
+00:00:54,103 --> 00:00:57,100
+avec le numéro du texte et l'article.
+
+6
+00:00:58,300 --> 00:01:01,851
+Une question en deux parties est décomposée en sous-questions,
+
+7
+00:01:01,851 --> 00:01:02,996
+traitées séparément,
+
+8
+00:01:02,996 --> 00:01:05,730
+puis regroupées dans une seule réponse.
+
+9
+00:01:36,390 --> 00:01:39,396
+L'assistant garde le contexte de la conversation :
+
+10
+00:01:39,396 --> 00:01:42,060
+on peut poser une question de suivi.
+
+11
+00:02:15,680 --> 00:02:18,104
+Enfin, une question hors du périmètre de la
+
+12
+00:02:18,104 --> 00:02:21,310
+réglementation des changes est poliment refusée.
