@@ -1,119 +1,140 @@
-# Assistant Réglementaire des Changes — BCT
+# BCT Regulatory Assistant — Agentic RAG for Tunisian Central Bank Regulation
 
-Assistant conversationnel qui répond aux questions sur la réglementation tunisienne des
-changes (lois, décrets, circulaires et avis de la Banque Centrale de Tunisie, 1975-2024),
-en citant les textes et articles sur lesquels s'appuie chaque réponse.
+> A question-answering assistant over the foreign-exchange regulation of the **Banque Centrale de Tunisie (BCT)**: it retrieves the exact articles, circulars and notices that answer a question, cites them, and checks its own answer for hallucinations before replying.
 
-Pipeline agentique **LangGraph** + recherche hybride (**BM25 + bge-m3**, fusion RRF,
-reranking **bge-reranker-v2-m3**), interface **Streamlit**.
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-agentic%20pipeline-1C3C3C)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-vector%20store-FF6F61)
+![HuggingFace](https://img.shields.io/badge/BGE--M3-embeddings-FFD21E?logo=huggingface&logoColor=black)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
 
-## Fonctionnement
+![Chat interface](docs/chat_interface.png)
 
-```
-question ─► contextualisation (historique) ─► cache ─┬─► réponse déjà validée
-                                                     └─► intention ─► décomposition
-     ┌──────────────── pour chaque sous-question ─────────────────┐
-     │ réécriture ─► recherche hybride ─► articles cités (renvois) │
-     │ ─► rédaction ─► contrôles hallucination + pertinence        │
-     │      (en parallèle ; échec → nouvelle recherche ou replan)  │
-     └─────────────────────────────────────────────────────────────┘
-                              ─► réponse + sources ─► cache
-```
+## Why this project
 
-- **Contextualisation** : « Et pour un enfant ? » devient une question autonome.
-- **Intention** : réglementaire, notion générale, salutation ou hors périmètre (refus poli).
-- **Contrôles** : la réponse doit être fondée sur les passages retrouvés et répondre à la
-  question ; sinon le pipeline relance la recherche (2 fois max) ou reformule (2 fois max).
-- **Renvois** : « conformément à l'article 5 de la loi n°76-18 » ajoute cet article au contexte.
+Bank staff answering regulatory questions have to search a ~60-document corpus (laws, decrees, circulars and *avis de change* from 1975 to 2024) where one rule often refers to another. A generic chatbot invents article numbers; this assistant only answers from retrieved text and shows its sources.
 
-## Installation
+## Highlights
 
-```powershell
-python -m venv venv
-venv\Scripts\pip install -r requirements.txt
-copy .env.example .env      # puis compléter
-```
+- **~90 % accuracy** on an internal benchmark of 80 regulatory questions (simple and multi-part).
+- **Hybrid retrieval**: BM25 + dense embeddings (BAAI/bge-m3) fused with Reciprocal Rank Fusion, then re-ranked by a cross-encoder (bge-reranker-v2-m3).
+- **Structure-aware chunking** that follows the legal hierarchy *Partie › Titre › Chapitre › Article* — 2,088 chunks, each carrying its breadcrumb and article reference.
+- **Agentic control flow** with LangGraph: intent routing, query decomposition for multi-part questions, query rewriting, cross-reference resolution, hallucination and relevance grading with retries.
+- **Resilient LLM layer**: cloud (OpenRouter, key rotation and model fallback) or fully local (Ollama / vLLM, no question leaves the premises), switched with one setting.
+- **User memory**: accounts with hashed passwords, a profile that adapts the answers, conversation history, and a cache that serves already-validated answers without any LLM call.
 
-Les index (`chroma_db/`, `bm25_store.pkl`) sont construits par `preprocessing/` à partir de
-`pdf_chunks/*_clean.md`. Lancer l'interface :
+## Architecture
 
-```powershell
-venv\Scripts\streamlit run streamlit.py
-```
-
-Avec Docker : voir [DOCKER.md](DOCKER.md).
-
-## Choix du LLM : cloud ou hébergé en interne
-
-`LLM_PROVIDER` dans `.env` :
-
-| Valeur | Où partent les questions | Usage |
-|---|---|---|
-| `openrouter` | OpenRouter et le fournisseur du modèle | démonstration, modèles gratuits (quota 50 requêtes/jour sans crédit) |
-| `local` | nulle part : serveur interne compatible OpenAI (Ollama, vLLM) | données confidentielles, pas de quota, coût fixe |
-
-En local, deux niveaux de modèles : `LOCAL_LLM_MODEL` rédige les réponses,
-`LOCAL_LLM_FAST_MODEL` traite les appels courts (intention, réécriture, contrôles).
-La « réflexion » préalable des modèles hybrides (Qwen3) est désactivée (`LOCAL_LLM_THINK=false`) :
-elle allonge la latence et peut consommer tout le budget de tokens (réponse vide).
-
-```powershell
-ollama pull qwen3:4b-instruct
-ollama create qwen3-bct:4b -f ollama/qwen3-4b-bct.Modelfile
+```mermaid
+flowchart LR
+    Q[User question] --> C[Contextualize<br/>chat history]
+    C --> K{Answer cache}
+    K -->|hit| F
+    K -->|miss| I{Intent router}
+    I -->|greeting| S[Salutation]
+    I -->|out of scope| H[Polite refusal]
+    I -->|general notion| G[General answer]
+    I -->|regulatory| D[Decompose<br/>multi-part question]
+    D --> R[Rewrite query]
+    R --> HR[Hybrid retriever<br/>BM25 + BGE-M3 + RRF<br/>+ cross-encoder]
+    HR --> X[Cross-reference agent<br/>fetch cited articles]
+    X --> GEN[Answer generator]
+    GEN --> HG{Hallucination<br/>grader}
+    HG -->|not grounded| GEN
+    HG -->|grounded| AG{Answer<br/>grader}
+    AG -->|not useful| R
+    AG -->|useful| SUB[Store sub-answer]
+    SUB -->|more sub-questions| R
+    SUB --> F[Final answer<br/>+ sources]
 ```
 
-Le Modelfile porte le contexte à 8192 tokens : Ollama le limite à 4096 par défaut, ce que
-dépasse une question avec relances ou articles cités (requête refusée).
+![Layered architecture](docs/architecture.png)
 
-Modèle par défaut : `qwen3-bct:4b`. Sur le poste de développement (GPU de 8 Go partagé avec
-bge-m3 et le reranker), il a été meilleur que `qwen3:8b` sur les 43 questions : le 8B avec un
-contexte de 8192 tokens ne tient plus à côté des modèles de recherche, et chaque question
-prend 75 à 105 s (voir [eval/README.md](eval/README.md#résultats)). Sur un serveur avec plus
-de mémoire GPU, refaire la mesure avec `qwen3-bct:8b` (`ollama/qwen3-8b-bct.Modelfile`).
-Utiliser un seul modèle pour les deux niveaux : deux modèles s'évinceraient l'un l'autre
-de la mémoire à chaque appel. Garder la recherche sur le GPU (`RETRIEVER_DEVICE` vide) :
-sur CPU elle passe de 0,5 s à 10 s par question.
+**Ingestion**: PDFs are parsed with Docling (OCR for scanned pages), cleaned, split along the legal hierarchy, embedded and stored in ChromaDB with metadata (`source`, `theme`, `article_ref`, `chunk_type`…).
 
-## Mémoire et personnalisation
+## Tech stack
 
-Stockage local SQLite (`data/bct_memory.db`, exclu de git et de l'image Docker) :
+| Layer | Tools |
+|---|---|
+| Orchestration | LangGraph, LangChain |
+| Retrieval | ChromaDB, rank-bm25, sentence-transformers (BGE-M3), BGE reranker |
+| Parsing | Docling, RapidOCR, pdfplumber |
+| LLM | OpenRouter (cloud) or Ollama / vLLM (local, OpenAI-compatible); Qwen3 4B by default |
+| Memory | SQLite (accounts, profiles, conversations, answer cache) |
+| UI | Streamlit |
 
-- **Comptes** : identifiant et mot de passe haché (scrypt, sel aléatoire), verrouillage
-  5 minutes après 5 échecs, message d'erreur identique que le compte existe ou non.
-- **Profil** (particulier, entreprise, investisseur, banque, conformité ; niveau de détail) :
-  adapte la forme des réponses, jamais les règles, montants ou délais.
-- **Historique** : conversations enregistrées et rechargeables ; chaque utilisateur ne voit
-  que les siennes. Suppression d'une conversation ou du compte entier (« Mes données »).
-- **Cache des réponses** : une question déjà posée (même formulation normalisée, même profil)
-  est resservie instantanément, sans appel LLM de rédaction. Seules les réponses validées par
-  les contrôles sont mises en cache ; il est invalidé quand le corpus, le modèle ou les prompts
-  changent (`PROMPT_VERSION`), et expire après `CACHE_TTL_DAYS`.
+## Project structure
 
-## Sécurité
-
-- Clés dans `.env` uniquement (jamais dans git ni dans l'image Docker).
-- Mode `local` : aucune donnée ne sort de l'infrastructure.
-- Question limitée à `MAX_QUESTION_CHARS` caractères ; `QUESTIONS_PER_HOUR` questions par
-  utilisateur (abus et maîtrise des coûts).
-- Prompts : la question est traitée comme une donnée, jamais comme une consigne
-  (résistance à l'injection de prompt) ; extraits de sources échappés avant affichage HTML.
-
-## Mesure : évaluation, coûts, latence
-
-Chaque question est instrumentée (`telemetry.py`) : appels LLM, tokens, temps par étape,
-échecs des contrôleurs. Un jeu de 43 questions de référence permet de comparer les versions :
-voir [eval/README.md](eval/README.md).
-
-Dernière mesure (Qwen3 4B local, jeu en attente de validation) : bon texte cité 95 %,
-faits clés présents 88 %, 0 erreur, latence médiane 26,5 s, ~5,6 appels LLM par question.
-Une question déjà validée est resservie par le cache en moins de 5 s, sans appel LLM.
-
-## Tests
-
-```powershell
-venv\Scripts\pip install -r requirements-dev.txt
-venv\Scripts\python -m pytest
+```
+config.py        models, paths, retrieval parameters
+state.py         LangGraph state definition
+retriever.py     hybrid retrieval (BM25 + dense + RRF + rerank)
+decomposer.py    multi-part question detection and splitting
+nodes.py         graph nodes (router, rewriter, retriever, graders, generator)
+routers.py       conditional edges
+evaluators.py    hallucination and answer graders (chain-of-thought JSON, fail-safe)
+graph.py         graph assembly
+pipeline.py      single entry point: ask_bct(question, history, user_profile)
+tools.py         LLM clients, key rotation, provider fallback
+memory.py        accounts, profiles, conversations, answer cache (SQLite)
+telemetry.py     per-question metrics: LLM calls, tokens, time per step
+eval/            43-question evaluation set and measurement script
+ollama/          Modelfiles for the local models
+LOTPDF.py · test_docling.py · clean.py · chunk.py · emedding.py · BM25.py   ingestion pipeline
+streamlit.py     chat interface
+VERSION1/        first, non-agentic RAG prototype (kept for comparison)
 ```
 
-Les tests n'appellent aucun LLM ni modèle (doublures) et utilisent une base mémoire
-temporaire : ils tournent en quelques secondes.
+## Getting started
+
+```bash
+git clone https://github.com/eya-dl/bct_reglementation.git
+cd bct_reglementation
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# API keys (never committed)
+cp .env.example .env    # LLM_PROVIDER=local (Ollama) or openrouter + OPENROUTER_API_KEY
+
+# Build the index (once)
+python LOTPDF.py         # split the source PDF into 40-page parts -> pdf_chunks/
+python test_docling.py   # parse each part to Markdown with Docling (+ OCR)
+python clean.py          # clean the Markdown
+python emedding.py       # hierarchical chunking + BGE-M3 embeddings -> ChromaDB
+python BM25.py           # build the BM25 index
+
+streamlit run streamlit.py
+```
+
+Programmatic use:
+
+```python
+from pipeline import ask_bct
+result = ask_bct("Quelles sont les conditions d'ouverture d'un compte en devises ?", [])
+print(result["final_answer"])
+for s in result["sources"]:
+    print(s["type"], s["number"], s["article"])
+```
+
+## Evaluation
+
+- Benchmark of 80 questions written from the official *Recueil de la Réglementation des Changes* (Oct. 2024), each with its expected source: **~90–92 % correct answers**.
+- Failure analysis drove most improvements: lost hierarchy context during parsing (157 → 81 unlabelled chunks), silent truncation of embeddings, permissive hallucination grader, duplicate sources after rank fusion.
+- A RAGAS evaluation (faithfulness, answer relevancy, context precision/recall) on a 110-question set is in progress.
+- New measurement set of 43 questions with the local Qwen3 4B model (Dec. 2026, pending expert validation):
+  right source cited 95 %, key facts present 88 %, median latency 26.5 s. Details in
+  [eval/README.md](eval/README.md).
+
+## Roadmap
+
+- [ ] Finish the RAGAS evaluation and publish the scores
+- [ ] Deduplicate chunks after RRF fusion before re-ranking
+- [x] Docker image for on-premise deployment ([DOCKER.md](DOCKER.md))
+- [x] Local LLM hosting, user memory and answer cache
+- [ ] Expert validation of the 43-question evaluation set
+
+Detailed guide in French (installation, local LLM, memory, security, measurement): [docs/GUIDE.md](docs/GUIDE.md).
+
+## Author
+
+**Eya Dhambri** — AI engineering student at ENSI (Tunisia) · [LinkedIn](https://www.linkedin.com/in/eya-dhambri) · eya.dhambri@ensi-uma.tn
