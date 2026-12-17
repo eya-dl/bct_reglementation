@@ -30,3 +30,5 @@ tmp/
 # Données générées
 *.pkl
 *.pickle
+# Fichiers intermédiaires de la vidéo de démo
+demo/output/_work/

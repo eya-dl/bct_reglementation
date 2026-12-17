@@ -13,7 +13,7 @@ reader = PdfReader(input_pdf)
 total_pages = len(reader.pages)
 
 # Taille d'un lot
-chunk_size = 40
+chunk_size = 20
 
 print(f"Nombre total de pages : {total_pages}")
 
