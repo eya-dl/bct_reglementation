@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+
+# Environnements et caches
+venv/
+.venv/
+.venv_ragas/
+env/
+__pycache__/
+*.pyc
+
+# Données montées en volumes ou inutiles dans l'image
+chroma_db/
+*.pkl
+*.pdf
+pdf_chunks/*.pdf
+demo/
+testing/
+preprocessing/
+moteur_rag/
+
+# Divers
+.git/
+.gitignore
+*.md
+!pdf_chunks/*_clean.md
