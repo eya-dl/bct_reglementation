@@ -8,8 +8,20 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 import re
+import logging
 
 load_dotenv()
+
+# ── Journalisation ────────────────────────────────────────────────────────────
+# Niveau réglable par la variable d'environnement LOG_LEVEL (DEBUG, INFO, WARNING…)
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(message)s",
+)
+logger = logging.getLogger("config")
+# Bibliothèques trop bavardes au niveau INFO (chargement des modèles, chaque requête HTTP)
+for _lib in ("sentence_transformers", "httpx", "httpcore", "chromadb", "openai"):
+    logging.getLogger(_lib).setLevel(logging.WARNING)
 
 # ── Chemins ───────────────────────────────────────────────────────────────────
 PICKLE_PATH  = "bm25_store.pkl"
@@ -66,8 +78,8 @@ OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 LLM_TIMEOUT    = float(os.getenv("LLM_TIMEOUT", "60"))
 
-print(f" {len(OPENROUTER_API_KEYS)} clé(s) OpenRouter chargée(s).")
-print(f" Modèles (ordre d'essai) : {', '.join(OPENROUTER_MODELS)}")
+logger.info(f" {len(OPENROUTER_API_KEYS)} clé(s) OpenRouter chargée(s).")
+logger.info(f" Modèles (ordre d'essai) : {', '.join(OPENROUTER_MODELS)}")
 
 # ── Pipeline agentique ────────────────────────────────────────────────────────
 MAX_RETRIES  = 2    # max tentatives retrieval si hallucination détectée

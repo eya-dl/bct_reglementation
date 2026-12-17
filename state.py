@@ -21,7 +21,7 @@ class BCTState(TypedDict):
     collected_sources:      List[dict]      # sources accumulées sur toutes les sous-questions
 
     # ── Routing ───────────────────────────────────────────────────────────────
-    intent:              Optional[str]  # "reglementaire" | "hors_scope" | "salutation"
+    intent:              Optional[str]  # "reglementaire_precis" | "notion_generale" | "hors_scope" | "salutation"
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
     rewritten_query:     Optional[str]  # Question reformulée par le query rewriter
@@ -45,8 +45,8 @@ class BCTState(TypedDict):
 
     conversation_history: list  # [{"role": "user"/"assistant", "content": "..."}]
     original_question: str      # question brute avant contextualisation
-    intent:  Optional[str]  # "reglementaire_precis" | "notion_generale" | "hors_scope" | "salutation"
-    
+
+
 def initial_state(question: str, conversation_history: list) -> BCTState:
     """Crée un état initial propre pour une nouvelle question."""
     return BCTState(

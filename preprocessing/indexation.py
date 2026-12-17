@@ -1,11 +1,18 @@
+"""
+indexation.py — Construit l'index vectoriel ChromaDB (bge-m3) à partir de pdf_chunks/*_clean.md.
+À lancer depuis la racine du projet :  python preprocessing/indexation.py [--reset] [--dry-run]
+"""
 import argparse
 import re
+import sys
 import unicodedata
 from pathlib import Path
 
 import chromadb
-import torch  # <-- Ajouté pour vérifier CUDA
+import torch  # détection GPU/CPU
 from sentence_transformers import SentenceTransformer
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # chunk.py est à la racine
 from chunk import chunk_all_documents
 
 

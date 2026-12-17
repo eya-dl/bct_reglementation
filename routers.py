@@ -17,6 +17,9 @@ from typing import Literal
 from config import MAX_RETRIES, MAX_REPLANS
 from tools import INTENT_PROMPT, invoke_with_full_fallback
 from state import BCTState
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -36,7 +39,7 @@ class IntentRouter:
 
     Utilisé comme nœud LangGraph dans nodes.py.
     Utilise invoke_with_full_fallback() pour basculer automatiquement
-    entre les deux clés Groq en cas de rate-limit.
+    entre les clés et modèles OpenRouter en cas d'erreur.
     """
 
     def classify(self, question: str) -> str:
@@ -100,12 +103,12 @@ def route_hallucination(
     if state.get("hallucination_score") == "oui":
         retry_count = state.get("retry_count", 0)
         if retry_count < MAX_RETRIES:
-            print(f"   ⚠️  Hallucination détectée → retry {retry_count}/{MAX_RETRIES}")
+            logger.info(f"   ⚠️  Hallucination détectée → retry {retry_count}/{MAX_RETRIES}")
             return "hybrid_retriever"
         if state.get("intent") == "notion_generale":
-            print("   ℹ️  Corpus insuffisant sur une notion générale → bascule connaissance générale")
+            logger.info("   ℹ️  Corpus insuffisant sur une notion générale → bascule connaissance générale")
             return "general_knowledge_generator"
-        print(f"   ⚠️  Max retries ({MAX_RETRIES}) atteint → sortie forcée")
+        logger.info(f"   ⚠️  Max retries ({MAX_RETRIES}) atteint → sortie forcée")
         return "final_output"
     return "answer_grader"
 
@@ -127,12 +130,12 @@ def route_answer(
     if state.get("answer_score") == "non_utile":
         replan_count = state.get("replan_count", 0)
         if replan_count < MAX_REPLANS:
-            print(f"   ⚠️  Réponse non pertinente → replan {replan_count + 1}/{MAX_REPLANS}")
+            logger.info(f"   ⚠️  Réponse non pertinente → replan {replan_count + 1}/{MAX_REPLANS}")
             return "query_rewriter"
         if state.get("intent") == "notion_generale":
-            print("   ℹ️  Corpus insuffisant sur une notion générale → bascule connaissance générale")
+            logger.info("   ℹ️  Corpus insuffisant sur une notion générale → bascule connaissance générale")
             return "general_knowledge_generator"
-        print(f"   ⚠️  Max replans ({MAX_REPLANS}) atteint → sortie forcée")
+        logger.info(f"   ⚠️  Max replans ({MAX_REPLANS}) atteint → sortie forcée")
         return "final_output"
     return "store_sub_answer"
 

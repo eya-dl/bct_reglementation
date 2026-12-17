@@ -25,6 +25,9 @@ from config import (
     LLM_PROVIDER,
     SYSTEM_PROMPT,
 )
+import logging
+
+logger = logging.getLogger(__name__)
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  CLIENT OPENROUTER (rotation de clés partagée par tous les appelants)
@@ -88,21 +91,21 @@ def _chat(messages: list[dict], temperature: float = 0.0, max_tokens: int | None
                 if content and content.strip():
                     return content
                 errors.append(f"{model} (clé {idx+1}): réponse vide (max_tokens trop bas ?)")
-            except RateLimitError as e:
+            except RateLimitError:
                 errors.append(f"{model} (clé {idx+1}): 429 quota -> clé suivante")
-                print(f"⚠️ OpenRouter 429 sur la clé {idx+1} ({model}), rotation...")
+                logger.info(f"⚠️ OpenRouter 429 sur la clé {idx+1} ({model}), rotation...")
             except AuthenticationError as e:
                 _dead_keys.add(key)
                 errors.append(f"clé {idx+1}: 401 refusée ({e})")
-                print(f"❌ Clé OpenRouter {idx+1} refusée (401) : écartée.")
+                logger.info(f"❌ Clé OpenRouter {idx+1} refusée (401) : écartée.")
             except (NotFoundError, BadRequestError) as e:
                 _dead_models.add(model)
                 errors.append(f"{model}: indisponible ({type(e).__name__}: {e})")
-                print(f"❌ Modèle {model} indisponible : {e}")
+                logger.info(f"❌ Modèle {model} indisponible : {e}")
                 break  # inutile d'essayer les autres clés avec ce modèle
             except Exception as e:
                 errors.append(f"{model} (clé {idx+1}): {type(e).__name__}: {e}")
-                print(f"⚠️ OpenRouter erreur clé {idx+1} ({model}) : {type(e).__name__}: {e}")
+                logger.info(f"⚠️ OpenRouter erreur clé {idx+1} ({model}) : {type(e).__name__}: {e}")
 
     raise RuntimeError("Aucun modèle/clé OpenRouter disponible :\n  - " + "\n  - ".join(errors))
 

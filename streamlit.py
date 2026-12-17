@@ -4,6 +4,9 @@ import base64
 from dataclasses import dataclass
 from typing import Optional
 from pipeline import ask_bct
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Emblème BCT recoloré en blanc (silhouette pleine, alpha préservé) afin
 # d'être posé directement sur les fonds navy (masthead, sidebar) sans
@@ -941,10 +944,10 @@ if question:
                     conversation_history=history_for_context
                 )
             except Exception as e:
-                # La trace technique complète (ex: RuntimeError clés Gemini/Groq
+                # La trace technique complète (ex: RuntimeError clés/modèles OpenRouter
                 # indisponibles) est journalisée côté serveur pour le
                 # développeur, mais jamais affichée à l'utilisateur final.
-                print(f"[BCT Assistant] Erreur pipeline : {e}")
+                logger.info(f"[BCT Assistant] Erreur pipeline : {e}")
                 pipeline_failed = True
                 result = {"answer": None, "chunks": []}
 

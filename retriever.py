@@ -4,7 +4,6 @@ import re
 import pickle
 import unicodedata
 from collections import defaultdict
-from pathlib import Path
 from config import CROSS_REF_PATTERNS
 
 
@@ -21,6 +20,9 @@ from config import (
 
 
 from chunk import chunk_all_documents
+import logging
+
+logger = logging.getLogger(__name__)
 
 NUM_PATTERN = re.compile(r"\d{1,4}[-/]\d{1,4}|\d+")
 
@@ -118,17 +120,17 @@ def load_or_build_bm25(children: list):
     """Charge le BM25 depuis le cache pickle ou le reconstruit."""
     from rank_bm25 import BM25Okapi
     if os.path.exists(PICKLE_PATH):
-        print("  Chargement BM25 depuis cache...")
+        logger.info("  Chargement BM25 depuis cache...")
         with open(PICKLE_PATH, "rb") as f:
             data = pickle.load(f)
         return data["bm25"], data["children"]
-    print("  Construction BM25...")
+    logger.info("  Construction BM25...")
     corpus    = [build_bm25_text(c) for c in children]
     tokenized = [tokenize(t) for t in corpus]
     bm25      = BM25Okapi(tokenized, k1=1.5, b=0.5)
     with open(PICKLE_PATH, "wb") as f:
         pickle.dump({"bm25": bm25, "children": children}, f)
-    print(f"  BM25 construit sur {len(children)} chunks")
+    logger.info(f"  BM25 construit sur {len(children)} chunks")
     return bm25, children
 
 
@@ -136,21 +138,21 @@ def load_or_build_bm25(children: list):
 
 def load_resources() -> tuple:
    
-    print("  Chargement BGE-M3...")
+    logger.info("  Chargement BGE-M3...")
     embed_model = SentenceTransformer(EMBED_MODEL)
 
 
-    print("  Chargement CrossEncoder (reranker)...")
+    logger.info("  Chargement CrossEncoder (reranker)...")
     reranker = CrossEncoder(RERANKER_MODEL, max_length=RERANKER_MAX_LEN)
 
 
-    print("  Connexion ChromaDB...")
+    logger.info("  Connexion ChromaDB...")
     client     = chromadb.PersistentClient(path=CHROMA_PATH)
     collection = client.get_collection(COLLECTION)
-    print(f"  Collection : {collection.count()} chunks")
+    logger.info(f"  Collection : {collection.count()} chunks")
 
 
-    print("  Chargement chunks...")
+    logger.info("  Chargement chunks...")
     _, children = chunk_all_documents(MD_FOLDER)
     bm25, children = load_or_build_bm25(children)
 
@@ -329,9 +331,7 @@ def apply_prior_document_boost(
         if key in prior_doc_refs:
             r["rerank_score"] = round(r["rerank_score"] + boost, 4)
             r["prior_boost_applied"] = True
-   
-   
-    print(f"   🐛 DEBUG prior_doc_refs = {prior_doc_refs}")
+
 
 
     return sorted(ranked, key=lambda x: x["rerank_score"], reverse=True)
@@ -436,7 +436,7 @@ def fetch_chunks_by_reference(references: list[dict], existing_ids: set, collect
                 include=["documents", "metadatas"]
             )
         except Exception as e:
-            print(f"   ⚠️ Erreur lookup cross-référence {ref} : {e}")
+            logger.info(f"   ⚠️ Erreur lookup cross-référence {ref} : {e}")
             continue
 
 

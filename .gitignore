@@ -32,3 +32,6 @@ tmp/
 *.pickle
 # Fichiers intermédiaires de la vidéo de démo
 demo/output/_work/
+
+# Tests
+.pytest_cache/

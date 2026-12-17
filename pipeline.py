@@ -4,17 +4,20 @@ from retriever import load_resources
 from nodes import inject_resources
 from graph import build_bct_graph
 from state import initial_state
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 
-print("⏳ Chargement des ressources RAG...")
+logger.info("⏳ Chargement des ressources RAG...")
 _model, _reranker, _collection, _bm25, _children = load_resources()
 inject_resources(_model, _reranker, _collection, _bm25, _children)
-print("✅ Ressources chargées.\n")
+logger.info("✅ Ressources chargées.")
 
-print("⏳ Construction du graphe LangGraph...")
+logger.info("⏳ Construction du graphe LangGraph...")
 _graph = build_bct_graph()
-print("✅ Graphe compilé.\n")
+logger.info("✅ Graphe compilé.")
 
 
 
