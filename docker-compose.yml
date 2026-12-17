@@ -1,0 +1,19 @@
+services:
+  bct-assistant:
+    build: .
+    image: bct-assistant:latest
+    container_name: bct-assistant
+    ports:
+      - "8501:8501"
+    # Clés OpenRouter et choix des modèles (jamais copiés dans l'image)
+    env_file: .env
+    volumes:
+      # Index générés en local (non versionnés) : doivent exister avant le lancement
+      - ./chroma_db:/app/chroma_db
+      - ./bm25_store.pkl:/app/bm25_store.pkl
+      # Modèles bge-m3 + reranker (~6,5 Go) téléchargés au 1er démarrage puis conservés
+      - hf_models:/models
+    restart: unless-stopped
+
+volumes:
+  hf_models:
