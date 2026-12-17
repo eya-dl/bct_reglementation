@@ -18,7 +18,7 @@ RUN pip install -r requirements-app.txt
 
 # Code de l'application
 COPY streamlit.py pipeline.py config.py state.py graph.py nodes.py routers.py \
-     tools.py evaluators.py retriever.py decomposer.py chunk.py ./
+     tools.py evaluators.py retriever.py decomposer.py chunk.py memory.py telemetry.py ./
 # Corpus nettoyé (lu au démarrage pour reconstruire les chunks)
 COPY pdf_chunks/*_clean.md ./pdf_chunks/
 

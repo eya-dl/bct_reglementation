@@ -4,7 +4,7 @@ services:
     image: bct-assistant:latest
     container_name: bct-assistant
     ports:
-      - "8501:8501"
+      - "${BCT_PORT:-8501}:8501"   # port de l'hôte : BCT_PORT=8510 si 8501 est déjà pris
     # Fournisseur LLM, clés et modèles (jamais copiés dans l'image)
     env_file: .env
     environment:
