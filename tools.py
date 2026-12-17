@@ -1,117 +1,125 @@
 """
-tools.py — LLM Groq et prompts agentiques
-==========================================
-Contient :
-  - Instance ChatGroq avec failover automatique entre plusieurs clés
-  - Tous les prompts ChatPromptTemplate
-  - Fonction generate() pour la génération finale (Groq ou Gemini)
+tools.py — Appels LLM (OpenRouter, multi-clés + multi-modèles) et prompts du pipeline BCT
+=========================================================================================
+Une seule fonction d'entrée pour tous les nœuds : invoke_with_full_fallback(template, variables)
+-> objet avec .content (même interface qu'avant, routers.py / nodes.py / evaluators.py inchangés).
+
+Stratégie de robustesse :
+  - round-robin sur toutes les clés OPENROUTER_API_KEY(_1.._20)
+  - 429 (quota)      -> clé suivante
+  - 401 (clé morte)  -> clé écartée pour la session
+  - 404 / modèle indisponible -> modèle de secours suivant
+  - la VRAIE erreur est toujours affichée (plus de message générique)
 """
 
-import itertools
-import os
-from google import genai
-from groq import Groq, RateLimitError
-from langchain_groq import ChatGroq
+import threading
+from openai import OpenAI, RateLimitError, AuthenticationError, NotFoundError, BadRequestError
 from langchain_core.prompts import ChatPromptTemplate
 
-
-# ── LLM Groq pour les nœuds agentiques ───────────────────────────────────────
-# température 0 pour des décisions déterministes (graders, router, rewriter)
-
-"""tools.py"""
-
-
-
 from config import (
-    GROQ_API_KEYS,
-    GEMINI_API_KEYS,   # ← à créer dans config.py, liste au lieu d'une seule clé
-    GROQ_MODEL,
-    GEMINI_MODEL,
+    OPENROUTER_API_KEYS,
+    OPENROUTER_MODELS,
+    OPENROUTER_BASE_URL,
+    LLM_MAX_TOKENS,
+    LLM_TIMEOUT,
     LLM_PROVIDER,
     SYSTEM_PROMPT,
 )
 
-# ── Rotation Groq (utilisée par get_llm ET invoke_with_fallback) ────────────
-# ── Rotation Groq ──────────────────────────────────────────────────────────
-_groq_cycle = itertools.cycle(GROQ_API_KEYS)
+# ══════════════════════════════════════════════════════════════════════════════
+#  CLIENT OPENROUTER (rotation de clés partagée par tous les appelants)
+# ══════════════════════════════════════════════════════════════════════════════
 
-def get_llm(api_key: str | None = None) -> ChatGroq:
-    return ChatGroq(model=GROQ_MODEL, temperature=0, api_key=api_key or next(_groq_cycle))
+_lock = threading.Lock()
+_dead_keys: set[str] = set()      # clés refusées (401) : ignorées jusqu'au redémarrage
+_cursor = 0                       # index round-robin partagé
+_dead_models: set[str] = set()    # modèles introuvables (404) : ignorés jusqu'au redémarrage
 
 
 class LLMResult:
-    """Objet minimal imitant l'interface .content de LangChain, pour ne rien casser dans routers.py/nodes.py"""
+    """Imite l'interface .content de LangChain pour ne rien casser dans routers.py/nodes.py."""
     def __init__(self, content: str):
         self.content = content
 
 
 def _build_messages(prompt_template, variables: dict) -> list[dict]:
-    """Convertit un ChatPromptTemplate + variables en liste de messages role/content."""
+    """ChatPromptTemplate + variables -> messages role/content."""
     role_map = {"system": "system", "human": "user", "ai": "assistant"}
     messages = prompt_template.format_messages(**variables)
     return [{"role": role_map.get(m.type, "user"), "content": m.content} for m in messages]
 
 
-def invoke_with_fallback(prompt_template, variables: dict, max_retries: int = None) -> str:
-    """Appelle Groq avec rotation de clés. Accepte un ChatPromptTemplate + variables."""
-    messages = _build_messages(prompt_template, variables)
-    max_retries = max_retries or len(GROQ_API_KEYS)
-    last_error = None
-    for _ in range(max_retries):
-        key = next(_groq_cycle)
-        try:
-            client = Groq(api_key=key)
-            response = client.chat.completions.create(
-                model=GROQ_MODEL,
-                messages=messages
-            )
-            return response.choices[0].message.content
-        except RateLimitError as e:
-            print("⚠️ Clé Groq limitée, rotation...")
-            last_error = e
-        except Exception as e:
-            last_error = e
-    raise RuntimeError("Toutes les clés Groq sont indisponibles.") from last_error
+def _next_start(n_keys: int) -> int:
+    global _cursor
+    with _lock:
+        start = _cursor % n_keys
+        _cursor += 1
+    return start
 
 
-# ── Rotation Gemini (nouveau SDK google-genai, cohérent avec requirements.txt) ──
-_gemini_cycle = itertools.cycle([k for k in GEMINI_API_KEYS if k])
+def _chat(messages: list[dict], temperature: float = 0.0, max_tokens: int | None = None) -> str:
+    """
+    Appelle OpenRouter : pour chaque modèle (principal puis secours), essaie chaque clé
+    en round-robin. Retourne le texte ou lève RuntimeError avec le détail de TOUTES les erreurs.
+    """
+    max_tokens = max_tokens or LLM_MAX_TOKENS
+    errors: list[str] = []
 
-def invoke_gemini_with_fallback(prompt_template, variables: dict, max_retries: int = None) -> str:
-    """Appelle Gemini avec rotation de clés. Accepte un ChatPromptTemplate + variables."""
-    messages = _build_messages(prompt_template, variables)
-    # Gemini prend un texte unique : on concatène les rôles
-    flat_prompt = "\n\n".join(f"[{m['role'].upper()}]\n{m['content']}" for m in messages)
+    for model in OPENROUTER_MODELS:
+        if model in _dead_models:
+            continue
+        keys = [k for k in OPENROUTER_API_KEYS if k not in _dead_keys]
+        if not keys:
+            break
+        start = _next_start(len(keys))
 
-    max_retries = max_retries or len(GEMINI_API_KEYS)
-    last_error = None
-    for _ in range(max_retries):
-        key = next(_gemini_cycle)
-        try:
-            client = genai.Client(api_key=key)
-            response = client.models.generate_content(model=GEMINI_MODEL, contents=flat_prompt)
-            return response.text
-        except Exception as e:
-            error_str = str(e).lower()
-            if "rate" in error_str or "429" in error_str or "quota" in error_str or "resource_exhausted" in error_str:
-                print("⚠️ Clé Gemini limitée, rotation...")
-                last_error = e
-                continue
-            raise
-    raise RuntimeError("Toutes les clés Gemini sont indisponibles.") from last_error
+        for n in range(len(keys)):
+            idx = (start + n) % len(keys)
+            key = keys[idx]
+            try:
+                client = OpenAI(api_key=key, base_url=OPENROUTER_BASE_URL, timeout=LLM_TIMEOUT)
+                resp = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                content = resp.choices[0].message.content
+                if content and content.strip():
+                    return content
+                errors.append(f"{model} (clé {idx+1}): réponse vide (max_tokens trop bas ?)")
+            except RateLimitError as e:
+                errors.append(f"{model} (clé {idx+1}): 429 quota -> clé suivante")
+                print(f"⚠️ OpenRouter 429 sur la clé {idx+1} ({model}), rotation...")
+            except AuthenticationError as e:
+                _dead_keys.add(key)
+                errors.append(f"clé {idx+1}: 401 refusée ({e})")
+                print(f"❌ Clé OpenRouter {idx+1} refusée (401) : écartée.")
+            except (NotFoundError, BadRequestError) as e:
+                _dead_models.add(model)
+                errors.append(f"{model}: indisponible ({type(e).__name__}: {e})")
+                print(f"❌ Modèle {model} indisponible : {e}")
+                break  # inutile d'essayer les autres clés avec ce modèle
+            except Exception as e:
+                errors.append(f"{model} (clé {idx+1}): {type(e).__name__}: {e}")
+                print(f"⚠️ OpenRouter erreur clé {idx+1} ({model}) : {type(e).__name__}: {e}")
+
+    raise RuntimeError("Aucun modèle/clé OpenRouter disponible :\n  - " + "\n  - ".join(errors))
 
 
 def invoke_with_full_fallback(prompt_template, variables: dict) -> LLMResult:
     """
-    Point d'entrée utilisé par routers.py et nodes.py.
-    Même signature que l'ancien code : (template, variables) → objet avec .content
+    Point d'entrée utilisé par routers.py, nodes.py et evaluators.py.
+    Signature inchangée : (template, variables) -> objet avec .content
     """
-    try:
-        text = invoke_with_fallback(prompt_template, variables)
-    except Exception as groq_error:
-        print(f"Groq épuisé, bascule sur Gemini : {groq_error}")
-        text = invoke_gemini_with_fallback(prompt_template, variables)
-    return LLMResult(text)
+    messages = _build_messages(prompt_template, variables)
+    return LLMResult(_chat(messages, temperature=0.0))
+
+
+# Alias de compatibilité (anciens imports éventuels)
+invoke_with_fallback = lambda template, variables, max_retries=None: invoke_with_full_fallback(template, variables).content
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  PROMPTS
 # ══════════════════════════════════════════════════════════════════════════════
@@ -325,77 +333,21 @@ RÈGLES OBLIGATOIRES :
   indique clairement que la partie réglementaire nécessite de consulter les textes BCT."""),
     ("human", "{question}")
 ])
+
 # ══════════════════════════════════════════════════════════════════════════════
-#  GÉNÉRATION LLM (Groq ou Gemini)
+#  GÉNÉRATION FINALE
 # ══════════════════════════════════════════════════════════════════════════════
-
-def _generate_groq(query: str, context: str) -> str:
-    """
-    Génération finale via Groq.
-    Bascule automatiquement sur la clé suivante si la première
-    atteint son quota (RateLimitError) ou échoue.
-    """
-    last_error = None
-
-    for api_key in GROQ_API_KEYS:
-
-        try:
-            client = Groq(api_key=api_key)
-
-            response = client.chat.completions.create(
-                model=GROQ_MODEL,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": SYSTEM_PROMPT,
-                    },
-                    {
-                        "role": "user",
-                        "content": f"Contexte réglementaire :\n{context}\n\nQuestion : {query}",
-                    },
-                ],
-                temperature=0.1,
-                max_tokens=1024,
-            )
-
-            return response.choices[0].message.content
-
-        except RateLimitError as e:
-            print("⚠️ Clé Groq limitée, passage à la suivante...")
-            last_error = e
-
-        except Exception as e:
-            print(f"Erreur avec une clé Groq : {e}")
-            last_error = e
-
-    raise RuntimeError(
-        "Toutes les clés Groq sont indisponibles."
-    ) from last_error
-
-
-def _generate_gemini(query: str, context: str) -> str:
-    """Génère une réponse via l'API Gemini."""
-    import google.generativeai as genai
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel(GEMINI_MODEL, system_instruction=SYSTEM_PROMPT)
-    response = model.generate_content(
-        f"Contexte réglementaire :\n{context}\n\nQuestion : {query}"
-    )
-    return response.text
-
 
 def generate(query: str, context: str, provider: str = LLM_PROVIDER) -> str:
     """
-    Point d'entrée unique pour la génération LLM.
-    Sélectionne automatiquement Groq ou Gemini selon LLM_PROVIDER.
+    Génération finale de la réponse (point d'entrée unique, utilisé par nodes.py).
+    Le paramètre `provider` est conservé pour compatibilité : seul OpenRouter est utilisé.
     """
-    if provider == "groq":
-        return _generate_groq(query, context)
-    elif provider == "gemini":
-        return _generate_gemini(query, context)
-    else:
-        raise ValueError(f"Provider inconnu : '{provider}'. Utilise 'groq' ou 'gemini'.")
-    
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Contexte réglementaire :\n{context}\n\nQuestion : {query}"},
+    ]
+    return _chat(messages, temperature=0.1)
 
 
 def format_subanswers_context(sub_answers: dict) -> str:

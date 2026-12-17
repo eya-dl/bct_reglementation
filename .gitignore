@@ -1,7 +1,9 @@
 # Environnement virtuel
 .venv/
+.venv_ragas/
 venv/
 env/
+testing/
 
 # Python
 __pycache__/
@@ -28,3 +30,5 @@ tmp/
 # Données générées
 *.pkl
 *.pickle
+# Fichiers intermédiaires de la vidéo de démo
+demo/output/_work/

@@ -18,6 +18,7 @@ class BCTState(TypedDict):
     sub_questions:         List[str]       # Liste des sous-questions atomiques (ou [question] si simple)
     current_sub_index:     int             # Index de la sous-question en cours de traitement dans la boucle
     sub_answers:            Dict[str, str]  # {sous_question: réponse_validée} au fil de la boucle
+    collected_sources:      List[dict]      # sources accumulées sur toutes les sous-questions
 
     # ── Routing ───────────────────────────────────────────────────────────────
     intent:              Optional[str]  # "reglementaire" | "hors_scope" | "salutation"
@@ -54,6 +55,7 @@ def initial_state(question: str, conversation_history: list) -> BCTState:
         sub_questions=[question],
         current_sub_index=0,
         sub_answers={},
+        collected_sources=[],
         intent=None,
         rewritten_query=None,
         ranked_chunks=None,

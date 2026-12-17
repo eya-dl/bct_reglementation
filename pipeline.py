@@ -1,15 +1,3 @@
-"""
-pipeline.py — Point d'entrée unique du pipeline agentique BCT
-================================================================
-C'est le SEUL fichier que ton app.py Streamlit doit importer.
-
-Utilisation :
-    from pipeline import ask_bct
-    result = ask_bct("Quel est le délai de rapatriement des devises ?")
-    print(result["final_answer"])
-    for s in result["sources"]:
-        print(s["type"], s["number"], "—", s["article"])
-"""
 
 import time
 from retriever import load_resources
@@ -17,9 +5,7 @@ from nodes import inject_resources
 from graph import build_bct_graph
 from state import initial_state
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  INITIALISATION (exécutée une seule fois à l'import du module)
-# ══════════════════════════════════════════════════════════════════════════════
+
 
 print("⏳ Chargement des ressources RAG...")
 _model, _reranker, _collection, _bm25, _children = load_resources()
@@ -31,9 +17,6 @@ _graph = build_bct_graph()
 print("✅ Graphe compilé.\n")
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  INTERFACE PUBLIQUE
-# ══════════════════════════════════════════════════════════════════════════════
 
 def ask_bct(question: str, conversation_history: list = None) -> dict:
     """

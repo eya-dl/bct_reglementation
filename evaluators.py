@@ -1,7 +1,4 @@
-"""
-evaluators.py — Graders de qualité du pipeline agentique BCT
-=============================================================
-"""
+
 
 import json
 import logging
@@ -9,21 +6,14 @@ from config import CONTEXT_LIMIT
 from tools import (
     HALLUCINATION_PROMPT_V2,
     ANSWER_GRADER_PROMPT_V2,
-    invoke_with_full_fallback,  # Groq + fallback Gemini pour plus de résilience
+    invoke_with_full_fallback,  
 )
 
 logger = logging.getLogger("evaluators")
 
 
 class HallucinationGrader:
-    """
-    Vérifie que la réponse générée est entièrement ancrée dans
-    les chunks de référence (pas d'hallucination).
-
-    Retourne :
-        "oui"  → au moins une affirmation absente des chunks (ou incertitude → fail-safe)
-        "non"  → toutes les affirmations sont traçables (confirmé)
-    """
+    
 
     def grade(self, context: str, generation: str, max_retries: int = 2) -> str:
         context_short = context[:CONTEXT_LIMIT]
@@ -57,15 +47,7 @@ class HallucinationGrader:
 
 
 class AnswerGrader:
-    """
-    Vérifie que la réponse répond vraiment à la question posée
-    avec des informations réglementaires précises.
-
-    Retourne :
-        "utile"     → réponse directe et précise (confirmé)
-        "non_utile" → réponse vague, refus injustifié, hors-sujet, ou incertitude → fail-safe
-    """
-
+    
     def grade(self, question: str, generation: str, max_retries: int = 2) -> str:
         for attempt in range(max_retries):
             try:

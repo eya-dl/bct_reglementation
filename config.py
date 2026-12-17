@@ -7,6 +7,7 @@ Seul fichier à modifier pour changer les paramètres du système.
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+import re
 
 load_dotenv()
 
@@ -33,33 +34,40 @@ EMBED_MODEL    = "BAAI/bge-m3"
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
 RERANKER_MAX_LEN = 512
 
-# ── LLM ───────────────────────────────────────────────────────────────────────
-LLM_PROVIDER    = os.getenv("LLM_PROVIDER", "groq")   # "groq" | "gemini"
+# ── LLM : OpenRouter (multi-clés, multi-modèles) ─────────────────────────────
+LLM_PROVIDER = "openrouter"
 
-# ── Clés Groq ────────────────────────────────────────────────────────────────
-GROQ_API_KEYS = [
-    os.getenv("GROQ_API_KEY_1"),
-    os.getenv("GROQ_API_KEY_2"),
-]
+def _load_keys(prefix: str, max_n: int = 20) -> list[str]:
+    """Charge PREFIX, PREFIX_1 .. PREFIX_n ; supprime vides, guillemets et doublons."""
+    raw = [os.getenv(prefix)] + [os.getenv(f"{prefix}_{i}") for i in range(1, max_n + 1)]
+    seen, out = set(), []
+    for k in raw:
+        k = (k or "").strip().strip('"').strip("'")
+        if k and k not in seen:
+            seen.add(k)
+            out.append(k)
+    return out
 
-# Supprime les clés vides
-GROQ_API_KEYS = [k for k in GROQ_API_KEYS if k]
+# Accepte OPENROUTER_API_KEY (ancienne clé unique) ET OPENROUTER_API_KEY_1 .. _20
+OPENROUTER_API_KEYS = _load_keys("OPENROUTER_API_KEY")
+if not OPENROUTER_API_KEYS:
+    raise RuntimeError("Aucune clé OpenRouter trouvée (OPENROUTER_API_KEY ou OPENROUTER_API_KEY_1, _2, ...).")
 
-if not GROQ_API_KEYS:
-    raise RuntimeError(
-        "Aucune clé Groq trouvée. Vérifie GROQ_API_KEY_1 et GROQ_API_KEY_2 dans ton .env"
-    )
+# Modèle principal + modèles de secours (séparés par des virgules).
+# Pour du gratuit, les noms finissent par ":free" — vérifiez-les avec check_openrouter.py
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free").strip()
+_fallbacks = [m.strip() for m in os.getenv("OPENROUTER_FALLBACK_MODELS", "").split(",") if m.strip()]
+OPENROUTER_MODELS = [OPENROUTER_MODEL] + [m for m in _fallbacks if m != OPENROUTER_MODEL]
 
-print(f"🔑 {len(GROQ_API_KEYS)} clé(s) Groq chargée(s).")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-GROQ_MODEL      = "llama-3.3-70b-versatile"
+# Les modèles "reasoning" (gpt-oss, deepseek-r1...) consomment des tokens pour réfléchir :
+# un max_tokens trop bas donne des réponses vides.
+LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
+LLM_TIMEOUT    = float(os.getenv("LLM_TIMEOUT", "60"))
 
-# ── Clé Gemini (optionnel) ────────────────────────────────────────────────────
-GEMINI_API_KEYS = [
-    os.getenv("GEMINI_API_KEY_1"),
-    os.getenv("GEMINI_API_KEY_2"),
-]
-GEMINI_MODEL    = "gemini-1.5-flash"
+print(f" {len(OPENROUTER_API_KEYS)} clé(s) OpenRouter chargée(s).")
+print(f" Modèles (ordre d'essai) : {', '.join(OPENROUTER_MODELS)}")
 
 # ── Pipeline agentique ────────────────────────────────────────────────────────
 MAX_RETRIES  = 2    # max tentatives retrieval si hallucination détectée
@@ -127,11 +135,6 @@ Sois précis, structuré, professionnel et concis. Réponds en français."""
 # Limite de sécurité pour éviter une décomposition excessive (ex: question mal formée)
 MAX_SUBQUESTIONS = 5
 BOOST_PRIOR_DOCUMENT = 0.15  # boost du rerank_score pour les chunks du même document que la sous-question précédente
-
-BOOST_PRIOR_DOCUMENT = 0.15
-
-
-import re
 
 
 CROSS_REF_PATTERNS = [

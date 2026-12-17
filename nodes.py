@@ -1,23 +1,3 @@
-"""
-nodes.py — Nœuds du graphe LangGraph BCT
-==========================================
-Chaque fonction est un nœud LangGraph :
-  - prend BCTState en entrée
-  - retourne un dict partiel qui met à jour l'état
-
-Nœuds :
-  1. node_intent_router              → classifie l'intention
-  2. node_decomposition              → décompose les questions composites
-  3. node_select_current_subquestion → pointe 'question' vers la sous-question active
-  4. node_query_rewriter             → reformule la question
-  5. node_hybrid_retriever           → récupère et reranke les chunks
-  6. node_response_generator         → génère la réponse LLM
-  7. node_hallucination_grader       → évalue l'ancrage
-  8. node_answer_grader              → évalue la pertinence
-  9. node_store_sub_answer           → stocke la sous-réponse validée
-  10.node_final_output              → formate/synthétise la sortie finale
-  + node_hors_scope / node_salutation → réponses statiques
-"""
 
 from config import LLM_PROVIDER, HORS_SCOPE_REPONSE, NOTION_GENERALE_DISCLAIMER, SALUTATION_REPONSE, MAX_SUBQUESTIONS
 from state import BCTState

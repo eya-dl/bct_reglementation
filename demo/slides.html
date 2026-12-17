@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Démo — Assistant Réglementaire BCT</title>
+<style>
+  :root { --navy:#0B2545; --navy2:#13315C; --gold:#9C7A35; --gold2:#C9A85C; --cream:#F7F5F0; --ink:#1B2433; --muted:#5B6576; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1280px; height:720px; overflow:hidden; font-family: "Segoe UI", Inter, Arial, sans-serif; }
+  .slide { display:none; width:1280px; height:720px; position:relative; }
+  .slide.on { display:flex; }
+  .dark { background: radial-gradient(1200px 600px at 20% 10%, var(--navy2), var(--navy)); color:var(--cream); }
+  .light { background: var(--cream); color:var(--ink); }
+  .serif { font-family: Georgia, "Source Serif 4", serif; }
+  .pillars { display:inline-flex; gap:6px; vertical-align:middle; margin-left:14px; }
+  .pillars span { width:7px; height:30px; background:var(--gold2); border-radius:1px; }
+  .eyebrow { letter-spacing:.22em; text-transform:uppercase; font-size:15px; color:var(--gold2); font-weight:600; }
+  .light .eyebrow { color:var(--gold); }
+  .rule { width:80px; height:3px; background:var(--gold2); margin:26px 0; }
+  .fade { animation: fade .9s ease both; }
+  .d1 { animation-delay:.4s } .d2 { animation-delay:1.1s } .d3 { animation-delay:1.8s } .d4 { animation-delay:2.5s } .d5 { animation-delay:3.2s } .d6 { animation-delay:3.9s }
+  @keyframes fade { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:none } }
+
+  /* Titre */
+  #s1 { flex-direction:column; justify-content:center; padding:0 110px; }
+  #s1 h1 { font-size:62px; line-height:1.1; font-weight:700; }
+  #s1 p { font-size:24px; color:#C8CFDA; max-width:900px; line-height:1.45; }
+  .crest { position:absolute; right:110px; top:50%; transform:translateY(-50%); width:220px; height:220px; border-radius:50%; border:3px solid var(--gold2); display:flex; align-items:center; justify-content:center; }
+
+  /* Contenu */
+  .content { flex-direction:column; padding:64px 90px; }
+  .content h2 { font-size:42px; font-weight:700; margin-top:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:26px; margin-top:44px; }
+  .card { background:#fff; border:1px solid #E3DED2; border-top:4px solid var(--gold); border-radius:10px; padding:28px; box-shadow:0 6px 22px rgba(11,37,69,.06); }
+  .card .big { font-size:46px; font-weight:700; color:var(--navy); }
+  .card .lbl { font-size:19px; color:var(--muted); margin-top:8px; line-height:1.4; }
+  .quote { margin-top:40px; font-size:23px; color:var(--navy); font-style:italic; border-left:4px solid var(--gold); padding-left:20px; }
+
+  /* Pipeline */
+  .flow { display:flex; align-items:stretch; gap:14px; margin-top:36px; }
+  .stage { flex:1; background:#fff; border:1px solid #E3DED2; border-radius:10px; padding:20px 18px; }
+  .stage h3 { font-size:15px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-bottom:12px; }
+  .stage li { list-style:none; font-size:17px; line-height:1.35; padding:7px 0; border-bottom:1px dashed #E7E2D6; color:var(--ink); }
+  .stage li:last-child { border-bottom:0; }
+  .stage li b { color:var(--navy); }
+  .arrow { display:flex; align-items:center; color:var(--gold); font-size:34px; }
+
+  /* Graphe agentique */
+  .agent { display:grid; grid-template-columns: repeat(5, 1fr); gap:22px 18px; margin-top:48px; }
+  .node { background:var(--navy); color:var(--cream); border-radius:9px; padding:26px 12px; font-size:18px; text-align:center; line-height:1.3; }
+  .node small { display:block; color:var(--gold2); font-size:12.5px; margin-top:4px; letter-spacing:.04em; }
+  .node.g { background:#fff; color:var(--navy); border:2px solid var(--gold); }
+  .loops { margin-top:44px; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .loop { background:#fff; border-left:4px solid var(--gold); border-radius:6px; padding:14px 18px; font-size:17px; color:var(--ink); }
+  .loop b { color:var(--navy); }
+
+  /* Fin */
+  #s6 { flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+  #s6 h1 { font-size:50px; }
+  #s6 ul { margin-top:30px; list-style:none; font-size:22px; color:#C8CFDA; line-height:1.9; }
+  #s6 ul li::before { content:"◆  "; color:var(--gold2); }
+</style>
+</head>
+<body>
+
+<!-- 1. Titre -->
+<section class="slide dark" id="s1">
+  <div class="eyebrow fade">Banque Centrale de Tunisie · Démo</div>
+  <h1 class="serif fade d1">Assistant Réglementaire<br>des Changes<span class="pillars"><span></span><span></span><span></span><span></span></span></h1>
+  <div class="rule fade d2"></div>
+  <p class="fade d3">Un assistant conversationnel qui répond aux questions sur la réglementation des changes, en s'appuyant uniquement sur le corpus officiel de la BCT — avec les sources citées.</p>
+  <div class="crest fade d2"><img id="logo" style="width:150px;height:150px;object-fit:contain;border-radius:50%" alt=""></div>
+</section>
+
+<!-- 2. Problème -->
+<section class="slide light content" id="s2">
+  <div class="eyebrow fade">Le problème</div>
+  <h2 class="serif fade d1">Un corpus dense, difficile à interroger</h2>
+  <div class="grid3">
+    <div class="card fade d2"><div class="big">339</div><div class="lbl">pages de textes réglementaires (lois, décrets, circulaires, avis)</div></div>
+    <div class="card fade d3"><div class="big">1975–2024</div><div class="lbl">près de 50 ans de textes qui se complètent et se modifient</div></div>
+    <div class="card fade d4"><div class="big">Art. n°</div><div class="lbl">des réponses qui doivent citer le texte et l'article exacts</div></div>
+  </div>
+  <div class="quote fade d5">Objectif : poser une question en langage naturel et obtenir une réponse fiable, sourcée, vérifiée.</div>
+</section>
+
+<!-- 3. Pipeline RAG -->
+<section class="slide light content" id="s3">
+  <div class="eyebrow fade">Architecture · 1/2</div>
+  <h2 class="serif fade d1">De la réglementation PDF à la recherche hybride</h2>
+  <div class="flow">
+    <div class="stage fade d2"><h3>Ingestion</h3><ul>
+      <li><b>PDF</b> découpé en lots de 20 pages</li>
+      <li>Conversion <b>Docling</b> → Markdown</li>
+      <li>Nettoyage des en-têtes et artefacts</li></ul></div>
+    <div class="arrow fade d2">›</div>
+    <div class="stage fade d3"><h3>Découpage</h3><ul>
+      <li>Repérage des <b>lois, décrets, circulaires</b></li>
+      <li>Découpage par <b>article</b></li>
+      <li>Métadonnées : type, n°, titre</li></ul></div>
+    <div class="arrow fade d3">›</div>
+    <div class="stage fade d4"><h3>Indexation</h3><ul>
+      <li><b>BM25</b> lexical (boost des n° de textes)</li>
+      <li>Embeddings <b>bge-m3</b> dans ChromaDB</li></ul></div>
+    <div class="arrow fade d4">›</div>
+    <div class="stage fade d5"><h3>Recherche</h3><ul>
+      <li>Fusion <b>RRF</b> des deux moteurs</li>
+      <li>Reranking <b>bge-reranker-v2-m3</b></li>
+      <li>Top 5 passages retenus</li></ul></div>
+  </div>
+</section>
+
+<!-- 4. Graphe agentique -->
+<section class="slide light content" id="s4">
+  <div class="eyebrow fade">Architecture · 2/2</div>
+  <h2 class="serif fade d1">Un pipeline agentique orchestré par LangGraph</h2>
+  <div class="agent">
+    <div class="node fade d2">Contextualisation<small>historique de conversation</small></div>
+    <div class="node fade d2">Routeur d'intention<small>réglementaire · salutation · hors sujet</small></div>
+    <div class="node fade d2">Décomposition<small>en sous-questions</small></div>
+    <div class="node fade d2">Réécriture<small>de la requête</small></div>
+    <div class="node fade d2">Recherche hybride<small>+ renvois entre textes</small></div>
+    <div class="node fade d3">Génération<small>réponse sourcée (LLM)</small></div>
+    <div class="node g fade d3">Contrôle hallucination<small>réponse fondée sur les textes ?</small></div>
+    <div class="node g fade d3">Contrôle pertinence<small>répond à la question ?</small></div>
+    <div class="node fade d3">Agrégation<small>des sous-réponses</small></div>
+    <div class="node fade d3">Réponse finale<small>+ sources citées</small></div>
+  </div>
+  <div class="loops">
+    <div class="loop fade d4"><b>Hallucination détectée</b> → nouvelle recherche (jusqu'à 2 fois)</div>
+    <div class="loop fade d4"><b>Réponse non pertinente</b> → requête replanifiée (jusqu'à 2 fois)</div>
+  </div>
+</section>
+
+<!-- 5. Transition démo -->
+<section class="slide dark" id="s5" style="flex-direction:column;justify-content:center;padding:0 110px">
+  <div class="eyebrow fade">Démonstration</div>
+  <h1 class="serif fade d1" style="font-size:56px;margin-top:12px">L'assistant en action</h1>
+  <div class="rule fade d2"></div>
+  <p class="fade d3" style="font-size:24px;color:#C8CFDA">Interface Streamlit · questions réelles · réponses générées en direct</p>
+</section>
+
+<!-- 6. Fin -->
+<section class="slide dark" id="s6">
+  <div class="eyebrow fade">En résumé</div>
+  <h1 class="serif fade d1" style="margin-top:12px">Assistant Réglementaire des Changes<span class="pillars"><span></span><span></span><span></span><span></span></span></h1>
+  <ul>
+    <li class="fade d2">Recherche hybride BM25 + embeddings, reranking</li>
+    <li class="fade d3">Agents LangGraph : décomposition, vérification, auto-correction</li>
+    <li class="fade d4">Réponses en français, sources et articles cités</li>
+  </ul>
+</section>
+
+<script>
+  const n = new URLSearchParams(location.search).get('s') || '1';
+  document.getElementById('s' + n).classList.add('on');
+  const logo = new URLSearchParams(location.search).get('logo');
+  if (logo) document.getElementById('logo').src = logo;
+</script>
+</body>
+</html>
