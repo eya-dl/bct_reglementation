@@ -73,6 +73,10 @@ de mémoire GPU, refaire la mesure avec `qwen3-bct:8b` (`ollama/qwen3-8b-bct.Mod
 Utiliser un seul modèle pour les deux niveaux : deux modèles s'évinceraient l'un l'autre
 de la mémoire à chaque appel. Garder la recherche sur le GPU (`RETRIEVER_DEVICE` vide) :
 sur CPU elle passe de 0,5 s à 10 s par question.
+Sur GPU, bge-m3 et le reranker sont chargés en demi-précision (`RETRIEVER_HALF=true`, défaut) :
+2,3 Go au lieu de 4,5 Go, même précision de recherche (97 % / 94 % sur le jeu d'évaluation).
+Sans cela, la mémoire GPU saturée (les autres applications en prennent aussi) ralentit
+chaque appel au LLM à près d'une minute.
 
 ## Mémoire et personnalisation
 

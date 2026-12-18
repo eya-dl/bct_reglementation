@@ -55,6 +55,8 @@ RERANKER_MAX_LEN = 512
 # sur GPU contre 10 s sur CPU. Avec un LLM local sur un GPU de 8 Go, garder la recherche sur
 # le GPU et choisir un LLM qui tient à côté (qwen3-bct:4b) plutôt que de passer en « cpu ».
 RETRIEVER_DEVICE = os.getenv("RETRIEVER_DEVICE", "").strip() or None
+# fp16 sur GPU : bge-m3 + reranker passent de ~4,4 Go à ~2,2 Go (ignoré sur CPU)
+RETRIEVER_HALF = os.getenv("RETRIEVER_HALF", "true").lower() == "true"
 
 # ── LLM : fournisseur configurable ───────────────────────────────────────────
 # LLM_PROVIDER=openrouter : API cloud OpenRouter (multi-clés, multi-modèles, rotation).
