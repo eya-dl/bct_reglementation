@@ -1,81 +1,74 @@
+"""
+evaluators.py — Contrôleurs qualité du pipeline (LLM « juge ») :
+  - HallucinationGrader : la réponse est-elle fondée sur les passages retrouvés ?
+  - AnswerGrader        : la réponse répond-elle à la question ?
 
-
-import json
+Les verdicts sont lus avec parse_json_response() (tolère ```json, texte autour,
+JSON tronqué). Si aucun verdict n'est lisible après `max_retries` essais, on
+applique un fail-safe prudent (réponse considérée comme mauvaise).
+"""
 import logging
-from config import CONTEXT_LIMIT
+
+import telemetry
+from config import CONTEXT_LIMIT, GRADER_MAX_TOKENS
 from tools import (
-    HALLUCINATION_PROMPT_V2,
     ANSWER_GRADER_PROMPT_V2,
-    invoke_with_full_fallback,  
+    HALLUCINATION_PROMPT_V2,
+    invoke_with_full_fallback,
+    parse_json_response,
 )
 
 logger = logging.getLogger("evaluators")
 
 
-class HallucinationGrader:
-    
+class _Grader:
+    name: str
+    prompt = None
+    key: str
+    allowed: tuple[str, ...]
+    failsafe: str
+
+    def _verdict(self, variables: dict, max_retries: int) -> tuple[str, str]:
+        """Retourne (verdict, analyse) ; fail-safe si aucun verdict lisible."""
+        for attempt in range(max_retries):
+            content = invoke_with_full_fallback(self.prompt, variables, max_tokens=GRADER_MAX_TOKENS).content
+            verdict, data = parse_json_response(content, self.key, self.allowed)
+            if verdict is not None:
+                analyse = str(data.get("analyse", "")).strip()
+                logger.info(f"[{self.name}] verdict={verdict} analyse={analyse[:150]}")
+                return verdict, analyse
+            telemetry.event(f"{self.key}_json_invalide")
+            logger.warning(f"[{self.name}] tentative {attempt + 1}/{max_retries} : verdict illisible : {content[:120]!r}")
+        telemetry.event(f"{self.key}_failsafe")
+        logger.error(f"[{self.name}] Échec après toutes les tentatives — fail-safe sur '{self.failsafe}'")
+        return self.failsafe, ""
+
+
+class HallucinationGrader(_Grader):
+    name, prompt, key = "HallucinationGrader", HALLUCINATION_PROMPT_V2, "hallucination"
+    allowed = ("oui", "non")
+    # Fail-safe : on suppose le PIRE (possible hallucination) plutôt que de laisser
+    # passer une réponse non vérifiée.
+    failsafe = "oui"
 
     def grade(self, context: str, generation: str, max_retries: int = 2) -> str:
-        context_short = context[:CONTEXT_LIMIT]
+        return self.grade_with_analysis(context, generation, max_retries)[0]
 
-        for attempt in range(max_retries):
-            try:
-                result = invoke_with_full_fallback(HALLUCINATION_PROMPT_V2, {
-                    "context": context_short,
-                    "generation": generation,
-                })
-                parsed = json.loads(result.content)
-                score = parsed.get("hallucination")
-
-                if score not in ("oui", "non"):
-                    raise ValueError(f"Verdict invalide reçu : {score}")
-
-                logger.info(
-                    f"[HallucinationGrader] verdict={score} confiance={parsed.get('confiance', 'N/A')} "
-                    f"analyse={parsed.get('analyse', '')[:150]}"
-                )
-                return score
-
-            except (json.JSONDecodeError, AttributeError, ValueError) as e:
-                logger.warning(f"[HallucinationGrader] tentative {attempt+1}/{max_retries} échouée : {e}")
-                continue
-
-        # Fail-safe : après épuisement des tentatives, on assume le PIRE
-        # (possible hallucination) plutôt que de laisser passer une réponse non vérifiée
-        logger.error("[HallucinationGrader] Échec après toutes les tentatives — fail-safe sur 'oui'")
-        return "oui"
+    def grade_with_analysis(self, context: str, generation: str, max_retries: int = 2) -> tuple[str, str]:
+        """(verdict, analyse) : l'analyse sert de consigne de correction à la rédaction."""
+        return self._verdict({"context": context[:CONTEXT_LIMIT], "generation": generation}, max_retries)
 
 
-class AnswerGrader:
-    
+class AnswerGrader(_Grader):
+    name, prompt, key = "AnswerGrader", ANSWER_GRADER_PROMPT_V2, "pertinence"
+    allowed = ("utile", "non_utile")
+    # Fail-safe : réponse supposée non utile, pour forcer une nouvelle tentative.
+    failsafe = "non_utile"
+
     def grade(self, question: str, generation: str, max_retries: int = 2) -> str:
-        for attempt in range(max_retries):
-            try:
-                result = invoke_with_full_fallback(ANSWER_GRADER_PROMPT_V2, {
-                    "question": question,
-                    "generation": generation,
-                })
-                parsed = json.loads(result.content)
-                score = parsed.get("pertinence")
-
-                if score not in ("utile", "non_utile"):
-                    raise ValueError(f"Verdict invalide reçu : {score}")
-
-                logger.info(
-                    f"[AnswerGrader] verdict={score} analyse={parsed.get('analyse', '')[:150]}"
-                )
-                return score
-
-            except (json.JSONDecodeError, AttributeError, ValueError) as e:
-                logger.warning(f"[AnswerGrader] tentative {attempt+1}/{max_retries} échouée : {e}")
-                continue
-
-        # Fail-safe : après épuisement des tentatives, on assume que la réponse
-        # N'est PAS utile, pour forcer une régénération plutôt que de laisser passer
-        logger.error("[AnswerGrader] Échec après toutes les tentatives — fail-safe sur 'non_utile'")
-        return "non_utile"
+        return self._verdict({"question": question, "generation": generation}, max_retries)[0]
 
 
-# ── Instances partagées (singleton léger) ─────────────────────────────────────
+# ── Instances partagées ───────────────────────────────────────────────────────
 hallucination_grader = HallucinationGrader()
 answer_grader = AnswerGrader()

@@ -1,8 +1,10 @@
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 from collections import Counter
+import logging
+
+logger = logging.getLogger(__name__)
 
 # ── Nettoyage Markdown Docling ────────────────────────────────────────────────
 
@@ -664,81 +666,81 @@ def chunk_all_documents(md_folder: Path) -> tuple[list[Chunk], list[Chunk]]:
         key=lambda f: int(re.search(r"part_(\d+)_", f.stem).group(1))
     )
 
-    print("── Fichiers à fusionner (ordre des pages) ──")
+    logger.debug("── Fichiers à fusionner (ordre des pages) ──")
     for f in md_files:
-        print(f"  {f.name}")
+        logger.debug(f"  {f.name}")
 
     full_text = "\n".join(f.read_text(encoding="utf-8") for f in md_files)
 
-    print(f"\nChunking du corpus complet ({len(md_files)} fichiers fusionnés)")
+    logger.debug(f"\nChunking du corpus complet ({len(md_files)} fichiers fusionnés)")
     parser = BCTParser("corpus_bct")
     all_parents, all_children = parser.parse(full_text)
 
-    print(f"\n{'─'*50}")
-    print(f"TOTAL : {len(all_parents)} parents | {len(all_children)} enfants")
+    logger.debug(f"\n{'─'*50}")
+    logger.debug(f"TOTAL : {len(all_parents)} parents | {len(all_children)} enfants")
 
-    print("\n── Distribution types documents ──")
+    logger.debug("\n── Distribution types documents ──")
     for dt, n in Counter(c.document_type for c in all_children).most_common():
-        print(f"  {dt:20s} : {n}")
+        logger.debug(f"  {dt:20s} : {n}")
 
-    print("\n── Distribution niveaux enfants ──")
+    logger.debug("\n── Distribution niveaux enfants ──")
     for lvl, n in Counter(c.level for c in all_children).most_common():
-        print(f"  {lvl:20s} : {n}")
+        logger.debug(f"  {lvl:20s} : {n}")
 
-    print("\n── Numéros extraits (top 15) ──")
+    logger.debug("\n── Numéros extraits (top 15) ──")
     nums = Counter(
         f"{c.document_type}/{c.document_number}"
         for c in all_children
         if c.document_number
     )
     for key, n in nums.most_common(15):
-        print(f"  {key:30s} : {n} chunks")
+        logger.debug(f"  {key:30s} : {n} chunks")
 
     # ── Vérification des fixes ────────────────────────────────────────────────
-    print("\n── ✅ Vérification Fix 1 (article_title dans chunks paragraph) ──")
+    logger.debug("\n── ✅ Vérification Fix 1 (article_title dans chunks paragraph) ──")
     paragraph_with_ctx = [c for c in all_children
                           if c.level == "paragraph" and c.article_title]
     paragraph_without  = [c for c in all_children
                           if c.level == "paragraph" and not c.article_title]
-    print(f"  Paragraphs avec article_title : {len(paragraph_with_ctx)}")
-    print(f"  Paragraphs sans article_title : {len(paragraph_without)}")
+    logger.debug(f"  Paragraphs avec article_title : {len(paragraph_with_ctx)}")
+    logger.debug(f"  Paragraphs sans article_title : {len(paragraph_without)}")
 
-    print("\n── ✅ Vérification Fix 3 (list_block chunks) ──")
+    logger.debug("\n── ✅ Vérification Fix 3 (list_block chunks) ──")
     list_blocks = [c for c in all_children if c.level == "list_block"]
-    print(f"  Chunks list_block créés : {len(list_blocks)}")
+    logger.debug(f"  Chunks list_block créés : {len(list_blocks)}")
     for c in list_blocks[:3]:
-        print(f"    {c.article_title} | {c.token_count} tokens")
+        logger.debug(f"    {c.article_title} | {c.token_count} tokens")
 
     
     # ────────────────────────────────────────────────────────────────────────
-    print("\n── ✅ Vérification FIX BCT-2 (Article premier / suffixes) ──")
+    logger.debug("\n── ✅ Vérification FIX BCT-2 (Article premier / suffixes) ──")
     art_premier = [c for c in all_children if c.article_title and
                    re.match(r"^Article\s+premier", c.article_title, re.IGNORECASE)]
     art_suffixes = [c for c in all_children if c.article_title and
                      re.search(r"\b(bis|ter|quater|quinquies|sexto|septies|octies)\b",
                                 c.article_title, re.IGNORECASE)]
-    print(f"  Chunks 'Article premier' : {len(art_premier)}")
-    print(f"  Chunks avec suffixe ordinal (bis/ter/quater/...) : {len(art_suffixes)}")
+    logger.debug(f"  Chunks 'Article premier' : {len(art_premier)}")
+    logger.debug(f"  Chunks avec suffixe ordinal (bis/ter/quater/...) : {len(art_suffixes)}")
 
-    print("\n── ✅ Vérification FIX BCT-5 (numéro Avis de Change sans tiret) ──")
+    logger.debug("\n── ✅ Vérification FIX BCT-5 (numéro Avis de Change sans tiret) ──")
     avis_avec_num = [c for c in all_children
                       if c.document_type == "avis" and c.document_number]
     avis_sans_num = [c for c in all_children
                       if c.document_type == "avis" and not c.document_number]
-    print(f"  Avis de Change AVEC document_number : {len(avis_avec_num)}")
-    print(f"  Avis de Change SANS document_number : {len(avis_sans_num)}")
+    logger.debug(f"  Avis de Change AVEC document_number : {len(avis_avec_num)}")
+    logger.debug(f"  Avis de Change SANS document_number : {len(avis_sans_num)}")
 
-    print("\n── ✅ Vérification FIX BCT-4 (overlap) ──")
+    logger.debug("\n── ✅ Vérification FIX BCT-4 (overlap) ──")
     overlap_chunks = [c for c in all_children if OVERLAP_MARKER in c.text]
-    print(f"  Chunks portant un overlap : {len(overlap_chunks)}")
+    logger.debug(f"  Chunks portant un overlap : {len(overlap_chunks)}")
 
     inconnus = [c for c in all_children if c.document_type == "inconnu"]
     if inconnus:
-        print(f"\n── Échantillon chunks 'inconnu' ({len(inconnus)} total) ──")
+        logger.debug(f"\n── Échantillon chunks 'inconnu' ({len(inconnus)} total) ──")
         for c in inconnus[:5]:
-            print(f"  breadcrumb : {c.breadcrumb}")
-            print(f"  texte[100] : {c.text[:100]}")
-            print()
+            logger.debug(f"  breadcrumb : {c.breadcrumb}")
+            logger.debug(f"  texte[100] : {c.text[:100]}")
+            logger.debug("")
 
     return all_parents, all_children
 

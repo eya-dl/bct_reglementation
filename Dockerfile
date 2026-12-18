@@ -18,13 +18,13 @@ RUN pip install -r requirements-app.txt
 
 # Code de l'application
 COPY streamlit.py pipeline.py config.py state.py graph.py nodes.py routers.py \
-     tools.py evaluators.py retriever.py decomposer.py chunk.py ./
+     tools.py evaluators.py retriever.py decomposer.py chunk.py memory.py telemetry.py ./
 # Corpus nettoyé (lu au démarrage pour reconstruire les chunks)
 COPY pdf_chunks/*_clean.md ./pdf_chunks/
 
 # Index (chroma_db/, bm25_store.pkl) et modèles (/models) sont montés en volumes :
 # voir docker-compose.yml.
-RUN useradd --create-home --uid 1000 app && mkdir -p /models && chown -R app:app /app /models
+RUN useradd --create-home --uid 1000 app && mkdir -p /models /app/data && chown -R app:app /app /models
 USER app
 
 EXPOSE 8501

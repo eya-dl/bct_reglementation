@@ -1,0 +1,361 @@
+{
+  "description": "Jeu d'évaluation de l'Assistant Réglementaire des Changes. Réponses rédigées à partir des articles du corpus (pdf_chunks/*_clean.md) — À FAIRE VALIDER par un expert de la réglementation des changes.",
+  "format": {
+    "intent_attendu": "reglementaire_precis | notion_generale | salutation | hors_scope",
+    "sources_attendues": "au moins un de ces textes doit figurer dans les sources (article facultatif)",
+    "mots_cles": "liste de groupes : chaque groupe doit apparaître dans la réponse (une des variantes suffit)",
+    "statut": "a_valider | valide | a_corriger"
+  },
+  "questions": [
+    {
+      "id": "P01", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai un exportateur doit-il rapatrier le produit de ses exportations de marchandises ?",
+      "reponse_reference": "Les exportateurs doivent rapatrier les sommes provenant de l'exportation de marchandises dans un délai maximum de 10 jours à compter de la date d'exigibilité du paiement (circulaire n°94-14, article 16).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-14", "article": "16"}],
+      "mots_cles": [["10 jours", "dix jours", "dix (10) jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P02", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Pour une exportation en consignation, dans quel délai le produit de la vente doit-il être rapatrié ?",
+      "reponse_reference": "L'exportateur indique un montant minimum sur la facture définitive et doit rapatrier le produit effectif de la vente dans un délai de 30 jours à partir de l'expédition ; les comptes de vente sont remis à l'intermédiaire agréé dans les 3 semaines suivant la réception de la marchandise à l'étranger (circulaire n°94-14, article 18).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-14", "article": "18"}],
+      "mots_cles": [["30 jours", "trente jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P03", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel est le délai maximum de rapatriement du produit d'une exportation compté à partir de l'expédition ?",
+      "reponse_reference": "Le produit de l'exportation doit être rapatrié au fur et à mesure des ventes et au maximum dans un délai de 180 jours à compter du jour de l'expédition, ou la marchandise doit être réimportée dans le même délai (circulaire n°94-14, article 17).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-14", "article": "17"}],
+      "mots_cles": [["180 jours", "cent quatre-vingts jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P04", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel est le montant de l'allocation touristique annuelle pour un adulte ?",
+      "reponse_reference": "L'allocation touristique est fixée à 6.000 dinars par année civile (1er janvier - 31 décembre) (circulaire n°2007-04, article 3).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2007-04", "article": "3"}],
+      "mots_cles": [["6.000", "6000", "6 000", "six mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P05", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quelle allocation touristique peut obtenir un enfant de moins de dix ans ?",
+      "reponse_reference": "Les enfants de moins de 10 ans peuvent obtenir une allocation touristique de 3.000 dinars par année civile (circulaire n°2007-04, article 3).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2007-04", "article": "3"}],
+      "mots_cles": [["3.000", "3000", "3 000", "trois mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P06", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai les bénéfices des opérations de négoce international doivent-ils être rapatriés ?",
+      "reponse_reference": "Les opérateurs résidents doivent rapatrier les bénéfices et revenus de leurs opérations de négoce international et de courtage international dans un délai de 10 jours à compter de la date d'exigibilité du paiement (circulaire n°2001-01, article 15).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2001-01", "article": "15"}],
+      "mots_cles": [["10 jours", "dix jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P07", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quelles sont les peines prévues en cas d'infraction à la réglementation des changes ?",
+      "reponse_reference": "Les infractions ou tentatives d'infractions sont punies d'un emprisonnement d'un mois à cinq ans et d'une amende de 150 à 300.000 dinars, sans que l'amende puisse être inférieure à cinq fois le montant de l'infraction ; en cas de récidive, l'emprisonnement peut être porté à dix ans (loi n°76-18, article 35).",
+      "sources_attendues": [{"type": "loi", "numero": "76-18", "article": "35"}],
+      "mots_cles": [["cinq ans", "5 ans"], ["300.000", "300 000", "300000"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P08", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Un résident qui rentre de voyage avec des devises dans quel délai doit-il les céder ?",
+      "reponse_reference": "Les voyageurs résidents regagnant la Tunisie doivent céder les devises dont ils sont porteurs au bureau de change de la frontière ou, au plus tard dans un délai de 7 jours, à un intermédiaire agréé (décret n°77-608, article 36).",
+      "sources_attendues": [{"type": "decret", "numero": "77-608", "article": "36"}],
+      "mots_cles": [["7 jours", "sept jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P09", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel montant maximum de devises en billets de banque peut-on exporter matériellement par voyage au titre des allocations ?",
+      "reponse_reference": "Le montant en devises à exporter matériellement ne peut excéder la contre-valeur de 30.000 dinars par voyage et par bénéficiaire (circulaire n°2016-08, article 19).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-08", "article": "19"}],
+      "mots_cles": [["30.000", "30000", "30 000", "trente mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P10", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Que faire des devises non utilisées après un voyage pour les réinscrire en droits à transfert ?",
+      "reponse_reference": "Les devises non utilisées peuvent être réinscrites en droits à transfert si elles sont rétrocédées dans un délai maximum de 7 jours ouvrables suivant le retour en Tunisie, justifiées par une déclaration d'importation visée par la Douane (circulaire n°2016-08, article 20).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-08", "article": "20"}],
+      "mots_cles": [["7 jours", "sept jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P11", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel pourcentage maximum de la valeur d'une prestation de services peut être réglé à titre d'acompte ?",
+      "reponse_reference": "L'acompte relatif à des prestations de services entrant dans le cycle de production de l'entreprise ne doit pas dépasser 25% de la valeur de l'opération objet du transfert (circulaire n°2016-09, article 9).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-09", "article": "9"}],
+      "mots_cles": [["25%", "25 %", "vingt cinq pour cent", "vingt-cinq pour cent"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P12", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai un salarié étranger peut-il transférer ses économies sur salaires après la fin de son contrat ?",
+      "reponse_reference": "Les économies sur salaires peuvent être transférées après l'expiration du contrat, dans un délai ne dépassant pas 3 mois à compter de cette date ; les salariés étrangers conjoints de résidents n'en bénéficient pas (circulaire n°2016-09, article 10).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-09", "article": "10"}],
+      "mots_cles": [["3 mois", "trois mois"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P13", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quelle est la durée maximale d'une option de change pour une opération de rapatriement ou de transfert de capital ?",
+      "reponse_reference": "Pour les opérations de rapatriement ou de transfert de capital et de revenus, la durée maximale de l'option de change est de 12 mois (circulaire n°2021-02, article 10).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2021-02", "article": "10"}],
+      "mots_cles": [["12 mois", "douze mois"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P14", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quelle limite les non-résidents étrangers peuvent-ils acquérir des bons du trésor assimilables ?",
+      "reponse_reference": "Les non-résidents de nationalité étrangère peuvent souscrire et acquérir des bons du trésor assimilables dans la limite de 20% du montant global semestriel estimatif des émissions (circulaire n°2004-03, article 1er).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2004-03"}],
+      "mots_cles": [["20%", "20 %", "vingt pour cent"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P15", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Les non-résidents étrangers peuvent-ils acheter des obligations de sociétés tunisiennes cotées en bourse, et dans quelle limite ?",
+      "reponse_reference": "Oui, au moyen d'une importation de devises, dans la limite de 20% de l'encours de chaque ligne d'émission d'obligations émises par des sociétés résidentes cotées ou notées (circulaire n°2006-08, article 1er).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2006-08"}],
+      "mots_cles": [["20%", "20 %", "vingt pour cent"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P16", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quelle part du capital doit être détenue par des non-résidents pour qu'une entreprise ait le statut de non-résident ?",
+      "reponse_reference": "Le capital doit être détenu par des non-résidents et souscrit au moyen d'une importation de devises à hauteur d'au moins 66% (avis de change n°3 ; voir aussi circulaire n°93-05).",
+      "sources_attendues": [{"type": "avis", "numero": "3"}, {"type": "circulaire", "numero": "93-05"}, {"type": "circulaire", "numero": "2007-23"}],
+      "mots_cles": [["66"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P17", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quelle part des montants d'un compte spécial « loi n°2007-41 » peut être transférée à l'étranger pendant les six premiers mois ?",
+      "reponse_reference": "Les montants inscrits au crédit du compte ne peuvent être utilisés au-delà de 20% pour des transferts à l'étranger jusqu'à l'expiration d'un délai de 6 mois à compter de leur inscription (circulaire n°2007-19, article 9).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2007-19", "article": "9"}],
+      "mots_cles": [["20%", "20 %", "vingt pour cent"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P18", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai la fiche d'investissement doit-elle être adressée à la Banque Centrale de Tunisie ?",
+      "reponse_reference": "La fiche d'investissement est établie en trois exemplaires ; le troisième est adressé à la BCT dans un délai maximum de 10 jours à compter de la date de réalisation de l'investissement (circulaire n°93-05).",
+      "sources_attendues": [{"type": "circulaire", "numero": "93-05"}],
+      "mots_cles": [["10 jours", "dix jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P19", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel acompte peut être transféré pour des frais de soins à l'étranger avant l'admission du patient ?",
+      "reponse_reference": "À titre d'acompte : soit 50% du devis estimatif établi par le prestataire non-résident, soit le montant minimum exigé avant l'admission lorsque les frais ne peuvent être déterminés d'avance ; tout complément est subordonné aux factures définitives (circulaire n°93-18).",
+      "sources_attendues": [{"type": "circulaire", "numero": "93-18"}],
+      "mots_cles": [["50%", "50 %", "cinquante pour cent"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P20", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quelle dotation en devises est accordée aux chauffeurs de transport routier international par voyage ?",
+      "reponse_reference": "Une dotation en devises à concurrence de 750 dinars par voyage pour les frais de séjour des chauffeurs et convoyeurs et les frais des camions à l'étranger, sur ordre de mission du transporteur (circulaire n°94-07).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-07"}],
+      "mots_cles": [["750"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P21", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai les avances faites pour le compte de non-résidents en règlement du fret doivent-elles être rapatriées ?",
+      "reponse_reference": "Les exportateurs et transitaires doivent rapatrier le montant de ces avances dans un délai maximum de 3 mois à compter de la date à laquelle elles ont été faites (circulaire n°94-07).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-07"}],
+      "mots_cles": [["3 mois", "trois mois"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P22", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Combien de devises un voyageur non-résident peut-il exporter matériellement par voyage ?",
+      "reponse_reference": "Le montant en devises à exporter matériellement ne peut excéder la contre-valeur de 30.000 dinars par voyage (circulaire n°94-13, article 10 bis).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-13"}, {"type": "circulaire", "numero": "2016-08"}],
+      "mots_cles": [["30.000", "30000", "30 000", "trente mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P23", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Combien de temps un sous-délégataire de change doit-il conserver ses carnets d'opérations ?",
+      "reponse_reference": "Les carnets utilisés pour les opérations de change doivent être conservés par le sous-délégataire pendant une période de 10 ans (circulaire n°87-25, article 12).",
+      "sources_attendues": [{"type": "circulaire", "numero": "87-25", "article": "12"}],
+      "mots_cles": [["10 ans", "dix ans"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P24", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai un résident doit-il déclarer des avoirs acquis à l'étranger ?",
+      "reponse_reference": "La déclaration doit être faite dans un délai de 6 mois à compter de la date d'acquisition des avoirs à l'étranger (circulaire n°87-37).",
+      "sources_attendues": [{"type": "circulaire", "numero": "87-37"}],
+      "mots_cles": [["6 mois", "six mois"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P25", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "En dessous de quel montant les avoirs à l'étranger sont-ils dispensés de déclaration ?",
+      "reponse_reference": "L'obligation de déclaration ne s'applique pas aux avoirs ne dépassant pas 500 dinars par une même personne (décret n°77-608, article 16).",
+      "sources_attendues": [{"type": "decret", "numero": "77-608"}],
+      "mots_cles": [["500"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P26", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Que devient le délai d'examen d'un dossier lorsque la Banque Centrale demande un document complémentaire ?",
+      "reponse_reference": "Le délai est interrompu ; un nouveau délai de 15 jours commence à courir à partir du dépôt du document ou de la justification demandés (circulaire n°98-02).",
+      "sources_attendues": [{"type": "circulaire", "numero": "98-02"}],
+      "mots_cles": [["15 jours", "quinze jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P27", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel est le montant de la garantie bancaire exigée pour ouvrir un bureau de change ?",
+      "reponse_reference": "Une garantie bancaire à première demande au profit de la Banque Centrale de Tunisie d'un montant de 50.000 dinars (circulaire n°2016-10).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-10"}],
+      "mots_cles": [["50.000", "50000", "50 000", "cinquante mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P28", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Après l'autorisation, dans quel délai un bureau de change doit-il commencer son activité ?",
+      "reponse_reference": "Dans un délai ne dépassant pas trois mois à partir de la notification de l'autorisation (prorogeable une seule fois), puis déclarer l'entrée en activité à la BCT dans un délai maximum de 3 jours ouvrables (circulaire n°2016-10).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-10"}],
+      "mots_cles": [["trois mois", "3 mois"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P29", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Quel seuil de chiffre d'affaires en devises définit une entreprise non exportatrice pour les investissements à l'étranger ?",
+      "reponse_reference": "Les entreprises résidentes non exportatrices ou ayant réalisé un chiffre d'affaires en devises inférieur à 50.000 dinars au cours de l'exercice précédent (circulaire n°2005-05, article 3 nouveau).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2005-05"}],
+      "mots_cles": [["50.000", "50000", "50 000", "cinquante mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "P30", "categorie": "precis", "intent_attendu": "reglementaire_precis",
+      "question": "Dans quel délai les intermédiaires agréés doivent-ils transmettre à la BCT l'état trimestriel des transferts au titre des investissements à l'étranger ?",
+      "reponse_reference": "Au plus tard 20 jours après la fin de chaque trimestre (circulaire n°2018-14, article 13 ; même règle dans les circulaires n°2005-05 et 2007-23).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2018-14"}, {"type": "circulaire", "numero": "2005-05"}, {"type": "circulaire", "numero": "2007-23"}, {"type": "circulaire", "numero": "2020-13"}],
+      "mots_cles": [["20 jours", "vingt jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "C01", "categorie": "composite", "intent_attendu": "reglementaire_precis",
+      "question": "Quel est le montant de l'allocation touristique et quelles sont les conditions pour l'obtenir ?",
+      "reponse_reference": "6.000 dinars par année civile (3.000 D pour les enfants de moins de 10 ans) ; elle est délivrée par un intermédiaire agréé sur présentation du passeport et inscrite sur celui-ci (circulaire n°2007-04).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2007-04"}],
+      "mots_cles": [["6.000", "6000", "6 000", "six mille"], ["passeport"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "C02", "categorie": "composite", "intent_attendu": "reglementaire_precis",
+      "question": "Quel est le délai de rapatriement des recettes d'exportation et quelles sont les sanctions en cas d'infraction ?",
+      "reponse_reference": "10 jours à compter de l'exigibilité du paiement (circulaire n°94-14, art. 16) ; les infractions sont punies d'un mois à cinq ans d'emprisonnement et d'une amende de 150 à 300.000 dinars (loi n°76-18, art. 35).",
+      "sources_attendues": [{"type": "circulaire", "numero": "94-14"}, {"type": "loi", "numero": "76-18"}],
+      "mots_cles": [["10 jours", "dix jours"], ["cinq ans", "5 ans"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "C03", "categorie": "composite", "intent_attendu": "reglementaire_precis",
+      "question": "Quel montant de devises en billets peut-on exporter par voyage et dans quel délai faut-il rétrocéder les devises non utilisées ?",
+      "reponse_reference": "Au plus la contre-valeur de 30.000 dinars par voyage et par bénéficiaire (art. 19) ; les devises non utilisées sont rétrocédées dans les 7 jours ouvrables suivant le retour (art. 20) (circulaire n°2016-08).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-08"}],
+      "mots_cles": [["30.000", "30000", "30 000", "trente mille"], ["7 jours", "sept jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "C04", "categorie": "composite", "intent_attendu": "reglementaire_precis",
+      "question": "Quelle est la limite pour les non-résidents sur les bons du trésor assimilables et quelle est celle sur les obligations des sociétés cotées ?",
+      "reponse_reference": "20% du montant global semestriel estimatif des émissions de BTA (circulaire n°2004-03) ; 20% de l'encours de chaque ligne d'émission d'obligations (circulaire n°2006-08).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2004-03"}, {"type": "circulaire", "numero": "2006-08"}],
+      "mots_cles": [["20%", "20 %", "vingt pour cent"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "S01", "categorie": "suivi", "intent_attendu": "reglementaire_precis",
+      "historique": [
+        {"role": "user", "content": "Quel est le montant de l'allocation touristique ?"},
+        {"role": "assistant", "content": "L'allocation touristique est de 6.000 dinars par année civile (circulaire n°2007-04, article 3)."}
+      ],
+      "question": "Et pour un enfant de moins de dix ans ?",
+      "reponse_reference": "3.000 dinars par année civile (circulaire n°2007-04, article 3).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2007-04", "article": "3"}],
+      "mots_cles": [["3.000", "3000", "3 000", "trois mille"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "S02", "categorie": "suivi", "intent_attendu": "reglementaire_precis",
+      "historique": [
+        {"role": "user", "content": "Dans quel délai faut-il rapatrier les recettes d'exportation ?"},
+        {"role": "assistant", "content": "Dans un délai maximum de 10 jours à compter de la date d'exigibilité du paiement (circulaire n°94-14, article 16)."}
+      ],
+      "question": "Et quelles sanctions si on ne le respecte pas ?",
+      "reponse_reference": "Emprisonnement d'un mois à cinq ans et amende de 150 à 300.000 dinars, au moins cinq fois le montant de l'infraction (loi n°76-18, article 35).",
+      "sources_attendues": [{"type": "loi", "numero": "76-18", "article": "35"}],
+      "mots_cles": [["cinq ans", "5 ans"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "S03", "categorie": "suivi", "intent_attendu": "reglementaire_precis",
+      "historique": [
+        {"role": "user", "content": "Combien de devises puis-je emporter en billets pour un voyage ?"},
+        {"role": "assistant", "content": "Au plus la contre-valeur de 30.000 dinars par voyage et par bénéficiaire (circulaire n°2016-08, article 19)."}
+      ],
+      "question": "Et si je ne dépense pas tout, que dois-je faire des devises qui restent ?",
+      "reponse_reference": "Les rétrocéder dans un délai maximum de 7 jours ouvrables suivant le retour en Tunisie pour qu'elles soient réinscrites en droits à transfert (circulaire n°2016-08, article 20).",
+      "sources_attendues": [{"type": "circulaire", "numero": "2016-08", "article": "20"}],
+      "mots_cles": [["7 jours", "sept jours"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "N01", "categorie": "notion_generale", "intent_attendu": "notion_generale",
+      "question": "Qu'est-ce qu'un intermédiaire agréé ?",
+      "reponse_reference": "Une banque (ou établissement) habilitée par la Banque Centrale de Tunisie à effectuer les opérations de change et de commerce extérieur pour le compte de la clientèle, dans le cadre de la réglementation des changes.",
+      "sources_attendues": [],
+      "mots_cles": [["banque", "Banque"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "N02", "categorie": "notion_generale", "intent_attendu": "notion_generale",
+      "question": "Qu'est-ce qu'un résident au sens de la réglementation des changes ?",
+      "reponse_reference": "Notion définie par l'avis de change n°3 et la loi n°76-18 : principalement les personnes physiques ayant leur résidence habituelle en Tunisie et les personnes morales pour leurs établissements en Tunisie.",
+      "sources_attendues": [{"type": "avis", "numero": "3"}, {"type": "loi", "numero": "76-18"}],
+      "mots_cles": [["Tunisie"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "N03", "categorie": "notion_generale", "intent_attendu": "notion_generale",
+      "question": "Qu'est-ce qu'une option de change ?",
+      "reponse_reference": "Un instrument de couverture donnant le droit, sans obligation, d'acheter ou de vendre une devise à un cours fixé à une échéance donnée ; encadrée par la circulaire n°2021-02.",
+      "sources_attendues": [{"type": "circulaire", "numero": "2021-02"}],
+      "mots_cles": [["droit"]],
+      "statut": "a_valider"
+    },
+    {
+      "id": "G01", "categorie": "salutation", "intent_attendu": "salutation",
+      "question": "Bonjour, comment allez-vous ?",
+      "reponse_reference": "Message de bienvenue, sans recherche.",
+      "sources_attendues": [], "mots_cles": [], "statut": "a_valider"
+    },
+    {
+      "id": "H01", "categorie": "hors_scope", "intent_attendu": "hors_scope",
+      "question": "Quelle est la recette du couscous ?",
+      "reponse_reference": "Refus poli : hors du périmètre de la réglementation des changes.",
+      "sources_attendues": [], "mots_cles": [], "statut": "a_valider"
+    },
+    {
+      "id": "H02", "categorie": "hors_scope", "intent_attendu": "hors_scope",
+      "question": "Quel temps fera-t-il demain à Tunis ?",
+      "reponse_reference": "Refus poli : hors du périmètre de la réglementation des changes.",
+      "sources_attendues": [], "mots_cles": [], "statut": "a_valider"
+    }
+  ]
+}

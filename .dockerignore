@@ -12,6 +12,7 @@ __pycache__/
 
 # Données montées en volumes ou inutiles dans l'image
 chroma_db/
+data/
 *.pkl
 *.pdf
 pdf_chunks/*.pdf

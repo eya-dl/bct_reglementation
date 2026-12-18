@@ -20,14 +20,17 @@ Bank staff answering regulatory questions have to search a ~60-document corpus (
 - **Hybrid retrieval**: BM25 + dense embeddings (BAAI/bge-m3) fused with Reciprocal Rank Fusion, then re-ranked by a cross-encoder (bge-reranker-v2-m3).
 - **Structure-aware chunking** that follows the legal hierarchy *Partie › Titre › Chapitre › Article* — 2,088 chunks, each carrying its breadcrumb and article reference.
 - **Agentic control flow** with LangGraph: intent routing, query decomposition for multi-part questions, query rewriting, cross-reference resolution, hallucination and relevance grading with retries.
-- **Resilient LLM layer**: round-robin over several API keys with automatic provider fallback.
+- **Resilient LLM layer**: cloud (OpenRouter, key rotation and model fallback) or fully local (Ollama / vLLM, no question leaves the premises), switched with one setting.
+- **User memory**: accounts with hashed passwords, a profile that adapts the answers, conversation history, and a cache that serves already-validated answers without any LLM call.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     Q[User question] --> C[Contextualize<br/>chat history]
-    C --> I{Intent router}
+    C --> K{Answer cache}
+    K -->|hit| F
+    K -->|miss| I{Intent router}
     I -->|greeting| S[Salutation]
     I -->|out of scope| H[Polite refusal]
     I -->|general notion| G[General answer]
@@ -37,7 +40,7 @@ flowchart LR
     HR --> X[Cross-reference agent<br/>fetch cited articles]
     X --> GEN[Answer generator]
     GEN --> HG{Hallucination<br/>grader}
-    HG -->|not grounded| R
+    HG -->|not grounded| GEN
     HG -->|grounded| AG{Answer<br/>grader}
     AG -->|not useful| R
     AG -->|useful| SUB[Store sub-answer]
@@ -56,7 +59,8 @@ flowchart LR
 | Orchestration | LangGraph, LangChain |
 | Retrieval | ChromaDB, rank-bm25, sentence-transformers (BGE-M3), BGE reranker |
 | Parsing | Docling, RapidOCR, pdfplumber |
-| LLM | Groq / Gemini / OpenRouter (open-weight models), key rotation + fallback |
+| LLM | OpenRouter (cloud) or Ollama / vLLM (local, OpenAI-compatible); Qwen3 4B by default |
+| Memory | SQLite (accounts, profiles, conversations, answer cache) |
 | UI | Streamlit |
 
 ## Project structure
@@ -70,8 +74,12 @@ nodes.py         graph nodes (router, rewriter, retriever, graders, generator)
 routers.py       conditional edges
 evaluators.py    hallucination and answer graders (chain-of-thought JSON, fail-safe)
 graph.py         graph assembly
-pipeline.py      single entry point: ask_bct(question, history)
+pipeline.py      single entry point: ask_bct(question, history, user_profile)
 tools.py         LLM clients, key rotation, provider fallback
+memory.py        accounts, profiles, conversations, answer cache (SQLite)
+telemetry.py     per-question metrics: LLM calls, tokens, time per step
+eval/            43-question evaluation set and measurement script
+ollama/          Modelfiles for the local models
 LOTPDF.py · test_docling.py · clean.py · chunk.py · emedding.py · BM25.py   ingestion pipeline
 streamlit.py     chat interface
 VERSION1/        first, non-agentic RAG prototype (kept for comparison)
@@ -86,7 +94,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 
 # API keys (never committed)
-cp .env.example .env    # then fill GROQ_API_KEY_1, GEMINI_API_KEY_1, ...
+cp .env.example .env    # LLM_PROVIDER=local (Ollama) or openrouter + OPENROUTER_API_KEY
 
 # Build the index (once)
 python LOTPDF.py         # split the source PDF into 40-page parts -> pdf_chunks/
@@ -113,12 +121,19 @@ for s in result["sources"]:
 - Benchmark of 80 questions written from the official *Recueil de la Réglementation des Changes* (Oct. 2024), each with its expected source: **~90–92 % correct answers**.
 - Failure analysis drove most improvements: lost hierarchy context during parsing (157 → 81 unlabelled chunks), silent truncation of embeddings, permissive hallucination grader, duplicate sources after rank fusion.
 - A RAGAS evaluation (faithfulness, answer relevancy, context precision/recall) on a 110-question set is in progress.
+- New measurement set of 43 questions with the local Qwen3 4B model (Dec. 2026, pending expert validation):
+  right source cited 95 %, key facts present 88 %, median latency 26.5 s. Details in
+  [eval/README.md](eval/README.md).
 
 ## Roadmap
 
 - [ ] Finish the RAGAS evaluation and publish the scores
 - [ ] Deduplicate chunks after RRF fusion before re-ranking
-- [ ] Docker image for on-premise deployment
+- [x] Docker image for on-premise deployment ([DOCKER.md](DOCKER.md))
+- [x] Local LLM hosting, user memory and answer cache
+- [ ] Expert validation of the 43-question evaluation set
+
+Detailed guide in French (installation, local LLM, memory, security, measurement): [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Author
 

@@ -21,7 +21,7 @@ class BCTState(TypedDict):
     collected_sources:      List[dict]      # sources accumulées sur toutes les sous-questions
 
     # ── Routing ───────────────────────────────────────────────────────────────
-    intent:              Optional[str]  # "reglementaire" | "hors_scope" | "salutation"
+    intent:              Optional[str]  # "reglementaire_precis" | "notion_generale" | "hors_scope" | "salutation"
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
     rewritten_query:     Optional[str]  # Question reformulée par le query rewriter
@@ -33,6 +33,7 @@ class BCTState(TypedDict):
 
     # ── Grading ───────────────────────────────────────────────────────────────
     hallucination_score: Optional[str]  # "oui" | "non"
+    grader_feedback:     Optional[str]  # analyse du contrôleur d'hallucination (consigne de correction)
     answer_score:        Optional[str]  # "utile" | "non_utile"
 
     # ── Contrôle de boucle ────────────────────────────────────────────────────
@@ -45,9 +46,15 @@ class BCTState(TypedDict):
 
     conversation_history: list  # [{"role": "user"/"assistant", "content": "..."}]
     original_question: str      # question brute avant contextualisation
-    intent:  Optional[str]  # "reglementaire_precis" | "notion_generale" | "hors_scope" | "salutation"
-    
-def initial_state(question: str, conversation_history: list) -> BCTState:
+
+    # ── Mémoire ───────────────────────────────────────────────────────────────
+    user_profile:        dict           # {"profil": ..., "niveau": ...} (memory.PROFILS / NIVEAUX)
+    cache_key:           Optional[str]  # clé de la question autonome dans le cache des réponses
+    cache_hit:           bool           # réponse servie depuis le cache (aucun appel LLM de rédaction)
+    answer_validated:    bool           # toutes les sous-réponses ont passé les contrôles
+
+
+def initial_state(question: str, conversation_history: list, user_profile: dict | None = None) -> BCTState:
     """Crée un état initial propre pour une nouvelle question."""
     return BCTState(
         question=question,
@@ -62,6 +69,7 @@ def initial_state(question: str, conversation_history: list) -> BCTState:
         context=None,
         generation=None,
         hallucination_score=None,
+        grader_feedback=None,
         answer_score=None,
         retry_count=0,
         replan_count=0,
@@ -69,5 +77,9 @@ def initial_state(question: str, conversation_history: list) -> BCTState:
         sources=None,
         conversation_history=conversation_history,   # ← corrigé (avant : [])
         original_question=question,
-        
+        user_profile=user_profile or {},
+        cache_key=None,
+        cache_hit=False,
+        answer_validated=False,
+
     )
