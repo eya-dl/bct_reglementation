@@ -57,6 +57,7 @@ def ask_bct(question: str, conversation_history: list = None, user_profile: dict
           "retry_count":   int,
           "replan_count":  int,
           "cache_hit":     bool,   # réponse réutilisée sans appel LLM de rédaction
+          "answer_validated": bool, # toutes les sous-réponses ont passé les deux contrôleurs
           "metrics":       dict,   # voir telemetry.RunMetrics.summary()
         }
     """
@@ -84,7 +85,8 @@ def ask_bct(question: str, conversation_history: list = None, user_profile: dict
         "retry_count":  state.get("retry_count", 0),
         "replan_count": state.get("replan_count", 0),
         "cache_hit":    bool(state.get("cache_hit")),
-        "metrics":      mesures.summary(),   # appels LLM, tokens, temps par étape
+        "answer_validated": bool(state.get("answer_validated")),
+        "metrics":     mesures.summary(),   # appels LLM, tokens, temps par étape
     }
 
 

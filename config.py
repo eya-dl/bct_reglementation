@@ -127,6 +127,14 @@ PROMPT_VERSION = "2026-12-17"
 MAX_QUESTION_CHARS = int(os.getenv("MAX_QUESTION_CHARS", "1500"))
 QUESTIONS_PER_HOUR = int(os.getenv("QUESTIONS_PER_HOUR", "40"))   # par utilisateur ; 0 = illimité
 
+# ── API REST (api.py, utilisée par l'interface React) ────────────────────────
+# Clé de signature des jetons de session. Absente : clé aléatoire à chaque démarrage
+# (les sessions ne survivent pas à un redémarrage de l'API).
+API_SECRET_KEY = os.getenv("API_SECRET_KEY", "")
+API_TOKEN_TTL_HOURS = float(os.getenv("API_TOKEN_TTL_HOURS", "8"))
+# Origines autorisées à appeler l'API depuis un navigateur (serveur de dev Vite par défaut)
+API_CORS_ORIGINS = [o.strip() for o in os.getenv("API_CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+
 PARALLEL_GRADERS = os.getenv("PARALLEL_GRADERS", "true").strip().lower() in ("1", "true", "oui", "yes")
 
 logger.info(f" Fournisseur LLM : {LLM_PROVIDER} ({LLM_BASE_URL}, {len(LLM_API_KEYS)} clé(s))")

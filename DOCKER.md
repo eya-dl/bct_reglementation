@@ -33,6 +33,29 @@ docker compose logs -f
 
 L'app est prête quand le journal affiche « Graphe compilé ».
 
+## Variante : interface React + API FastAPI
+
+Deux autres services, lancés seulement sur demande :
+
+```powershell
+docker compose up -d --build bct-api bct-web
+```
+
+| Service | Image | Rôle |
+|---|---|---|
+| `bct-api` | `bct-assistant` (la même que Streamlit) | `uvicorn api:app`, port 8000 interne, non exposé |
+| `bct-web` | `bct-web` (`frontend/Dockerfile`, ≈ 80 Mo) | build React servi par nginx, relaie `/api` vers `bct-api` |
+
+Ouvrir http://localhost:8080 (autre port : `$env:BCT_WEB_PORT=8090`). La documentation
+interactive de l'API est sur http://localhost:8080/docs. L'API est prête quand
+`/api/health` renvoie `"pipeline_pret": true`.
+
+Pas besoin de lancer Streamlit en même temps : chaque service charge ses propres modèles.
+Les deux partagent le volume `bct_data` (mêmes comptes et conversations).
+
+Pour garder les sessions après un redémarrage de l'API, fixer `API_SECRET_KEY` dans `.env`
+(chaîne aléatoire longue) ; sinon une clé est tirée à chaque démarrage.
+
 ## LLM hébergé en interne (Ollama)
 
 Avec `LLM_PROVIDER=local` dans `.env`, aucune question ne sort du poste : le conteneur

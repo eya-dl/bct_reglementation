@@ -112,11 +112,46 @@ Dernière mesure (Qwen3 4B local, jeu en attente de validation) : bon texte cit�
 faits clés présents 88 %, 0 erreur, latence médiane 26,5 s, ~5,6 appels LLM par question.
 Une question déjà validée est resservie par le cache en moins de 5 s, sans appel LLM.
 
+## API REST et interface React
+
+`api.py` expose la façade `ask_bct()` en API FastAPI ; `frontend/` est une interface React
+(Vite) qui l'utilise. Streamlit reste disponible : les deux interfaces partagent la même
+mémoire (comptes, conversations, cache).
+
+```powershell
+venv\Scripts\uvicorn api:app --port 8000      # documentation : http://localhost:8000/docs
+cd frontend; npm install; npm run dev           # http://localhost:5173
+```
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/api/health`, `/api/options` | état du service, profils et niveaux (publics) |
+| POST | `/api/auth/register`, `/api/auth/login` | renvoie un jeton de session signé |
+| GET / PUT | `/api/me`, `/api/me/profile` | utilisateur courant, profil |
+| GET / DELETE | `/api/conversations[/{id}]` | historique de l'utilisateur |
+| POST | `/api/ask` | question → réponse, sources, validation |
+
+Sécurité : jeton HMAC-SHA256 avec expiration (`API_TOKEN_TTL_HOURS`), chaque route filtre sur
+l'utilisateur du jeton, entrées validées par Pydantic (longueur maximale), quota horaire,
+erreurs techniques jamais renvoyées au navigateur, CORS limité (`API_CORS_ORIGINS`).
+Côté React, les réponses Markdown sont affichées sans interpréter de HTML.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` s'exécute à chaque push et pull request :
+
+1. **back-end** : pyflakes puis pytest (Python 3.13, torch CPU) ;
+2. **front-end** : vitest puis build de production ;
+3. **images** : construction des images Docker de l'API et de l'interface, publiées sur
+   GitHub Container Registry (`ghcr.io/<propriétaire>/bct-assistant`, `bct-web`) seulement
+   après un push sur `main`.
+
 ## Tests
 
 ```powershell
 venv\Scripts\pip install -r requirements-dev.txt
 venv\Scripts\python -m pytest
+cd frontend; npm test
 ```
 
 Les tests n'appellent aucun LLM ni modèle (doublures) et utilisent une base mémoire

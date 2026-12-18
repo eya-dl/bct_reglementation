@@ -22,6 +22,43 @@ services:
       - bct_data:/app/data
     restart: unless-stopped
 
+  # ── Variante API + React ───────────────────────────────────────────────────
+  # Lancée uniquement sur demande :  docker compose up -d bct-api bct-web
+  # (inutile de faire tourner Streamlit en même temps : chaque service charge les modèles)
+  bct-api:
+    image: bct-assistant:latest          # même image que Streamlit, autre commande
+    build: .
+    container_name: bct-api
+    profiles: ["react"]
+    command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: .env
+    environment:
+      LOCAL_LLM_BASE_URL: ${LOCAL_LLM_BASE_URL_DOCKER:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./bm25_store.pkl:/app/bm25_store.pkl
+      - hf_models:/models
+      - bct_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  bct-web:
+    build: ./frontend
+    image: bct-web:latest
+    container_name: bct-web
+    profiles: ["react"]
+    ports:
+      - "${BCT_WEB_PORT:-8080}:8080"
+    depends_on:
+      - bct-api
+    restart: unless-stopped
+
 volumes:
   hf_models:
   bct_data:
