@@ -7,6 +7,9 @@
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector%20store-FF6F61)
 ![HuggingFace](https://img.shields.io/badge/BGE--M3-embeddings-FFD21E?logo=huggingface&logoColor=black)
 ![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-web%20UI-61DAFB?logo=react&logoColor=black)
+![CI](https://github.com/eya-dl/bct_reglementation/actions/workflows/ci.yml/badge.svg)
 
 ![Chat interface](docs/chat_interface.png)
 
@@ -22,6 +25,8 @@ Bank staff answering regulatory questions have to search a ~60-document corpus (
 - **Agentic control flow** with LangGraph: intent routing, query decomposition for multi-part questions, query rewriting, cross-reference resolution, hallucination and relevance grading with retries.
 - **Resilient LLM layer**: cloud (OpenRouter, key rotation and model fallback) or fully local (Ollama / vLLM, no question leaves the premises), switched with one setting.
 - **User memory**: accounts with hashed passwords, a profile that adapts the answers, conversation history, and a cache that serves already-validated answers without any LLM call.
+- **Two front-ends over one facade**: a Streamlit app, and a **React** app talking to a **FastAPI** REST API (signed session tokens, per-user isolation, rate limit), both calling `ask_bct()`.
+- **Tested and shipped**: 133 pytest tests (graph, routers, retrieval, memory, API) and vitest tests, run by a **GitHub Actions** pipeline that also builds the Docker images.
 
 ## Architecture
 
@@ -61,7 +66,9 @@ flowchart LR
 | Parsing | Docling, RapidOCR, pdfplumber |
 | LLM | OpenRouter (cloud) or Ollama / vLLM (local, OpenAI-compatible); Qwen3 4B by default |
 | Memory | SQLite (accounts, profiles, conversations, answer cache) |
-| UI | Streamlit |
+| API | FastAPI, Pydantic, Uvicorn |
+| UI | React 19 + Vite (served by nginx), or Streamlit |
+| Quality & delivery | pytest, vitest, pyflakes, Docker Compose, GitHub Actions (CI + images on GHCR) |
 
 ## Project structure
 
@@ -81,7 +88,11 @@ telemetry.py     per-question metrics: LLM calls, tokens, time per step
 eval/            43-question evaluation set and measurement script
 ollama/          Modelfiles for the local models
 LOTPDF.py · test_docling.py · clean.py · chunk.py · emedding.py · BM25.py   ingestion pipeline
-streamlit.py     chat interface
+streamlit.py     chat interface (Streamlit)
+api.py           REST API (FastAPI) used by the React app
+frontend/        React app (Vite): login, profile, conversations, chat with sources; nginx config
+tests/           pytest suite (no LLM, no model: test doubles)
+.github/workflows/ci.yml   CI: lint + tests, front-end tests + build, Docker images
 VERSION1/        first, non-agentic RAG prototype (kept for comparison)
 ```
 
@@ -105,6 +116,15 @@ python BM25.py           # build the BM25 index
 
 streamlit run streamlit.py
 ```
+
+React + FastAPI instead of Streamlit:
+
+```bash
+uvicorn api:app --port 8000          # API, interactive docs at http://localhost:8000/docs
+cd frontend && npm install && npm run dev   # http://localhost:5173 (proxies /api to :8000)
+```
+
+With Docker: `docker compose up -d bct-api bct-web`, then http://localhost:8080 (see [DOCKER.md](DOCKER.md)).
 
 Programmatic use:
 
@@ -131,6 +151,9 @@ for s in result["sources"]:
 - [ ] Deduplicate chunks after RRF fusion before re-ranking
 - [x] Docker image for on-premise deployment ([DOCKER.md](DOCKER.md))
 - [x] Local LLM hosting, user memory and answer cache
+- [x] REST API (FastAPI) and React front-end
+- [x] CI pipeline (GitHub Actions): tests, front-end build, Docker images
+- [ ] Streaming answers (server-sent events) in the API
 - [ ] Expert validation of the 43-question evaluation set
 
 Detailed guide in French (installation, local LLM, memory, security, measurement): [docs/GUIDE.md](docs/GUIDE.md).

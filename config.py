@@ -55,6 +55,8 @@ RERANKER_MAX_LEN = 512
 # sur GPU contre 10 s sur CPU. Avec un LLM local sur un GPU de 8 Go, garder la recherche sur
 # le GPU et choisir un LLM qui tient à côté (qwen3-bct:4b) plutôt que de passer en « cpu ».
 RETRIEVER_DEVICE = os.getenv("RETRIEVER_DEVICE", "").strip() or None
+# fp16 sur GPU : bge-m3 + reranker passent de ~4,4 Go à ~2,2 Go (ignoré sur CPU)
+RETRIEVER_HALF = os.getenv("RETRIEVER_HALF", "true").lower() == "true"
 
 # ── LLM : fournisseur configurable ───────────────────────────────────────────
 # LLM_PROVIDER=openrouter : API cloud OpenRouter (multi-clés, multi-modèles, rotation).
@@ -124,6 +126,14 @@ PROMPT_VERSION = "2026-12-17"
 # ── Garde-fous d'usage (sécurité et maîtrise des coûts) ──────────────────────
 MAX_QUESTION_CHARS = int(os.getenv("MAX_QUESTION_CHARS", "1500"))
 QUESTIONS_PER_HOUR = int(os.getenv("QUESTIONS_PER_HOUR", "40"))   # par utilisateur ; 0 = illimité
+
+# ── API REST (api.py, utilisée par l'interface React) ────────────────────────
+# Clé de signature des jetons de session. Absente : clé aléatoire à chaque démarrage
+# (les sessions ne survivent pas à un redémarrage de l'API).
+API_SECRET_KEY = os.getenv("API_SECRET_KEY", "")
+API_TOKEN_TTL_HOURS = float(os.getenv("API_TOKEN_TTL_HOURS", "8"))
+# Origines autorisées à appeler l'API depuis un navigateur (serveur de dev Vite par défaut)
+API_CORS_ORIGINS = [o.strip() for o in os.getenv("API_CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 
 PARALLEL_GRADERS = os.getenv("PARALLEL_GRADERS", "true").strip().lower() in ("1", "true", "oui", "yes")
 

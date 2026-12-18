@@ -1,4 +1,6 @@
-# Assistant Réglementaire des Changes (BCT) — image de l'application Streamlit
+# Assistant Réglementaire des Changes (BCT) — image Python commune :
+#   - interface Streamlit (commande par défaut)
+#   - API FastAPI pour l'interface React (commande remplacée dans docker-compose.yml)
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -18,7 +20,7 @@ RUN pip install -r requirements-app.txt
 
 # Code de l'application
 COPY streamlit.py pipeline.py config.py state.py graph.py nodes.py routers.py \
-     tools.py evaluators.py retriever.py decomposer.py chunk.py memory.py telemetry.py ./
+     tools.py evaluators.py retriever.py decomposer.py chunk.py memory.py telemetry.py api.py ./
 # Corpus nettoyé (lu au démarrage pour reconstruire les chunks)
 COPY pdf_chunks/*_clean.md ./pdf_chunks/
 
@@ -27,7 +29,7 @@ COPY pdf_chunks/*_clean.md ./pdf_chunks/
 RUN useradd --create-home --uid 1000 app && mkdir -p /models /app/data && chown -R app:app /app /models
 USER app
 
-EXPOSE 8501
+EXPOSE 8501 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')" || exit 1
 

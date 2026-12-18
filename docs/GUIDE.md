@@ -73,6 +73,10 @@ de mémoire GPU, refaire la mesure avec `qwen3-bct:8b` (`ollama/qwen3-8b-bct.Mod
 Utiliser un seul modèle pour les deux niveaux : deux modèles s'évinceraient l'un l'autre
 de la mémoire à chaque appel. Garder la recherche sur le GPU (`RETRIEVER_DEVICE` vide) :
 sur CPU elle passe de 0,5 s à 10 s par question.
+Sur GPU, bge-m3 et le reranker sont chargés en demi-précision (`RETRIEVER_HALF=true`, défaut) :
+2,3 Go au lieu de 4,5 Go, même précision de recherche (97 % / 94 % sur le jeu d'évaluation).
+Sans cela, la mémoire GPU saturée (les autres applications en prennent aussi) ralentit
+chaque appel au LLM à près d'une minute.
 
 ## Mémoire et personnalisation
 
@@ -108,11 +112,46 @@ Dernière mesure (Qwen3 4B local, jeu en attente de validation) : bon texte cit�
 faits clés présents 88 %, 0 erreur, latence médiane 26,5 s, ~5,6 appels LLM par question.
 Une question déjà validée est resservie par le cache en moins de 5 s, sans appel LLM.
 
+## API REST et interface React
+
+`api.py` expose la façade `ask_bct()` en API FastAPI ; `frontend/` est une interface React
+(Vite) qui l'utilise. Streamlit reste disponible : les deux interfaces partagent la même
+mémoire (comptes, conversations, cache).
+
+```powershell
+venv\Scripts\uvicorn api:app --port 8000      # documentation : http://localhost:8000/docs
+cd frontend; npm install; npm run dev           # http://localhost:5173
+```
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/api/health`, `/api/options` | état du service, profils et niveaux (publics) |
+| POST | `/api/auth/register`, `/api/auth/login` | renvoie un jeton de session signé |
+| GET / DELETE / PUT | `/api/me`, `/api/me/profile` | utilisateur courant, suppression du compte, profil |
+| GET / DELETE | `/api/conversations[/{id}]` | historique de l'utilisateur |
+| POST | `/api/ask` | question → réponse, sources, validation |
+
+Sécurité : jeton HMAC-SHA256 avec expiration (`API_TOKEN_TTL_HOURS`), chaque route filtre sur
+l'utilisateur du jeton, entrées validées par Pydantic (longueur maximale), quota horaire,
+erreurs techniques jamais renvoyées au navigateur, CORS limité (`API_CORS_ORIGINS`).
+Côté React, les réponses Markdown sont affichées sans interpréter de HTML.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` s'exécute à chaque push et pull request :
+
+1. **back-end** : pyflakes puis pytest (Python 3.13, torch CPU) ;
+2. **front-end** : vitest puis build de production ;
+3. **images** : construction des images Docker de l'API et de l'interface, publiées sur
+   GitHub Container Registry (`ghcr.io/<propriétaire>/bct-assistant`, `bct-web`) seulement
+   après un push sur `main`.
+
 ## Tests
 
 ```powershell
 venv\Scripts\pip install -r requirements-dev.txt
 venv\Scripts\python -m pytest
+cd frontend; npm test
 ```
 
 Les tests n'appellent aucun LLM ni modèle (doublures) et utilisent une base mémoire

@@ -3,6 +3,9 @@
 # inutile pour servir l'assistant.
 # torch est installé à part, en version CPU (voir Dockerfile).
 streamlit==1.58.0
+fastapi==0.141.0      # API REST (api.py) ; 0.142+ impose une version d'opentelemetry incompatible avec chromadb
+uvicorn==0.49.0
+starlette==1.3.1      # Streamlit 1.58 ne sert plus ses fichiers statiques avec starlette 1.10
 langgraph==1.2.7
 langchain-core==1.4.8
 openai==1.109.1

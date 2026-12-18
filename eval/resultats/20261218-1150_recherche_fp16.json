@@ -1,0 +1,610 @@
+{
+  "mode": "recherche",
+  "label": "fp16",
+  "date": "2026-12-18T11:50:22",
+  "config": {
+    "juge": "modele principal",
+    "modeles": [
+      "qwen3-bct:4b"
+    ],
+    "modeles_rapides": [
+      "qwen3-bct:4b"
+    ],
+    "provider": "local",
+    "n_results": 5,
+    "max_retries": 2,
+    "max_replans": 2
+  },
+  "resume": {
+    "questions": 39,
+    "texte attendu top5 (question brute)": "97 % (38/39)",
+    "article attendu top5 (question brute)": "94 % (17/18)"
+  },
+  "details": [
+    {
+      "id": "P01",
+      "categorie": "precis",
+      "question": "Dans quel délai un exportateur doit-il rapatrier le produit de ses exportations de marchandises ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 2.88,
+      "sources_obtenues": [
+        "circulaire 94-14 — Article 17",
+        "circulaire 94-14 — Article 16",
+        "circulaire 94-14 — Article 18",
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:",
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:"
+      ]
+    },
+    {
+      "id": "P02",
+      "categorie": "precis",
+      "question": "Pour une exportation en consignation, dans quel délai le produit de la vente doit-il être rapatrié ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.89,
+      "sources_obtenues": [
+        "circulaire 94-14 — Article 17",
+        "circulaire 94-14 — Article 18",
+        "circulaire 94-14 — Article 16",
+        "circulaire 2016-08 — Article 4 (nouveau)",
+        "circulaire 2001-01 — Article 15"
+      ]
+    },
+    {
+      "id": "P03",
+      "categorie": "precis",
+      "question": "Quel est le délai maximum de rapatriement du produit d'une exportation compté à partir de l'expédition ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.86,
+      "sources_obtenues": [
+        "circulaire 94-14 — Article 17",
+        "circulaire 94-14 — Article 18",
+        "circulaire 94-14 — Article 16",
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:",
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:"
+      ]
+    },
+    {
+      "id": "P04",
+      "categorie": "precis",
+      "question": "Quel est le montant de l'allocation touristique annuelle pour un adulte ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.51,
+      "sources_obtenues": [
+        "circulaire 2007-04 — Article 3",
+        "circulaire 2007-04 — Article 22",
+        "circulaire 2007-04 — Article 8",
+        "circulaire 2007-06 — Article 2",
+        "circulaire 93-10 — "
+      ]
+    },
+    {
+      "id": "P05",
+      "categorie": "precis",
+      "question": "Quelle allocation touristique peut obtenir un enfant de moins de dix ans ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.48,
+      "sources_obtenues": [
+        "circulaire 2007-04 — Article 3",
+        "circulaire 2007-04 — Article 4",
+        "circulaire 2007-04 — Article 2",
+        "circulaire 2007-04 — Article 6",
+        "circulaire 2007-04 — Article 10"
+      ]
+    },
+    {
+      "id": "P06",
+      "categorie": "precis",
+      "question": "Dans quel délai les bénéfices des opérations de négoce international doivent-ils être rapatriés ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.54,
+      "sources_obtenues": [
+        "circulaire 2001-01 — Article 15",
+        "circulaire 2001-01 — Article 6",
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:",
+        "circulaire 94-14 — Article 16",
+        "circulaire 94-14 — Article 17"
+      ]
+    },
+    {
+      "id": "P07",
+      "categorie": "precis",
+      "question": "Quelles sont les peines prévues en cas d'infraction à la réglementation des changes ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.38,
+      "sources_obtenues": [
+        "loi 76-18 — Article 35",
+        "loi 76-18 — Article 33",
+        "loi 76-18 — Article 40",
+        "loi 76-18 — Article 22",
+        "loi 76-18 — Article 34"
+      ]
+    },
+    {
+      "id": "P08",
+      "categorie": "precis",
+      "question": "Un résident qui rentre de voyage avec des devises dans quel délai doit-il les céder ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.64,
+      "sources_obtenues": [
+        "decret 77-608 — Article 36",
+        "circulaire 2007-04 — Article 13",
+        "circulaire 2007-04 — Article 142",
+        "circulaire 2016-10 — article 3",
+        "circulaire 2016-10 — article 3"
+      ]
+    },
+    {
+      "id": "P09",
+      "categorie": "precis",
+      "question": "Quel montant maximum de devises en billets de banque peut-on exporter matériellement par voyage au titre des allocations ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.6,
+      "sources_obtenues": [
+        "circulaire 2016-08 — Article 19",
+        "circulaire 94-13 — Article 10 bis",
+        "circulaire 2016-10 — article 3",
+        "circulaire 2016-10 — article 3",
+        "circulaire 2016-10 — article 3"
+      ]
+    },
+    {
+      "id": "P10",
+      "categorie": "precis",
+      "question": "Que faire des devises non utilisées après un voyage pour les réinscrire en droits à transfert ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.59,
+      "sources_obtenues": [
+        "circulaire 2016-08 — Article 20",
+        "circulaire 2016-10 — article 3",
+        "circulaire 2007-04 — Article 142",
+        "circulaire 2016-10 — article 3",
+        "circulaire 94-13 — Article 9"
+      ]
+    },
+    {
+      "id": "P11",
+      "categorie": "precis",
+      "question": "Quel pourcentage maximum de la valeur d'une prestation de services peut être réglé à titre d'acompte ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.55,
+      "sources_obtenues": [
+        "circulaire 2016-09 — Article 9",
+        "circulaire 94-14 — Article 7(nouveau)",
+        "circulaire 93-18 — - à titre d'acompte et selon le cas, soit 50 % du montant d'un devis estimatif établi par le prestataire de services non-résident soit le montant minimum exigé par ce dernier avant l'admission du patient, au cas où les frais de soins ne peuvent pas être déterminés d'avance.",
+        "circulaire 2016-09 — Article 4",
+        "circulaire 93-18 — - le montant indiqué par le prestataire de services non-résident dans une facture, lettre ou tout autre document, au cas où les frais de soins sont déterminés d'avance ;"
+      ]
+    },
+    {
+      "id": "P12",
+      "categorie": "precis",
+      "question": "Dans quel délai un salarié étranger peut-il transférer ses économies sur salaires après la fin de son contrat ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.67,
+      "sources_obtenues": [
+        "circulaire 2016-09 — Article 10",
+        "circulaire 2007-04 — Article 4",
+        "circulaire 2008-08 — Article 3",
+        "circulaire 87-02 — - au plus tard le dixième jour ouvrable suivant la fin de chaque mois, un état mensuel établi conformément à l'annexe IV reprenant tous les mouvements de retrait et de versement de billets de banque étrangers effectués par la clientèle aussi bien à leur siège qu'à leurs agences au cours de la période concernée,",
+        "circulaire 2016-08 — Article 20"
+      ]
+    },
+    {
+      "id": "P13",
+      "categorie": "precis",
+      "question": "Quelle est la durée maximale d'une option de change pour une opération de rapatriement ou de transfert de capital ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.51,
+      "sources_obtenues": [
+        "circulaire 2021-02 — Article 10",
+        "circulaire 2021-02 — Article 2",
+        "circulaire 2021-02 — Article 5",
+        "circulaire 2007-04 — Article 142",
+        "circulaire 2016-08 — Article 20"
+      ]
+    },
+    {
+      "id": "P14",
+      "categorie": "precis",
+      "question": "Dans quelle limite les non-résidents étrangers peuvent-ils acquérir des bons du trésor assimilables ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.57,
+      "sources_obtenues": [
+        "circulaire 2004-03 — Article 1",
+        "decret 77-608 — Article 21 bis",
+        "inconnu  — - -Circulaire aux I.A. n°2004-03 du 19 juillet 2004 relative à la fixation des limites du taux de souscription et à l'acquisition des bons du trésor assimilables par les étrangers non-résidents",
+        "circulaire 2004-03 — ",
+        "circulaire 97-02 — - CIRCULAIRE AUX IA. N°2004-03 DU 19 JUILLET 2004 RELATIVE A LA FIXATION DES LIMITES DU TAUX DE SOUSCRIPTION ET A L'ACQUISITION DES BONS DU TRESOR ASSIMILABLES PAR LES ETRANGERS NON-RESIDENTS."
+      ]
+    },
+    {
+      "id": "P15",
+      "categorie": "precis",
+      "question": "Les non-résidents étrangers peuvent-ils acheter des obligations de sociétés tunisiennes cotées en bourse, et dans quelle limite ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.4,
+      "sources_obtenues": [
+        "decret 77-608 — Article 21 bis",
+        "circulaire 97-02 — - CIRCULAIRE AUX IA. N°2006-08 DU 01 AOUT 2006 RELATIVE AU TAUX DE SOUSCRIPTION ET D'ACQUISITION PAR LES ETRANGERS NON- RESIDENTS DES OBLIGATIONS EMISES PAR LES SOCIETES RESIDENTES COTEES EN BOURSE OU AYANT OBTENU UNE NOTATION.",
+        "inconnu  — - -Circulaire aux I.A. n°2006-08 du 01 août 2006 relative au taux de souscription et d'acquisition par les étrangers non-résidents des obligations émises par les sociétés résidentes cotées en bourse ou ayant obtenu une notation.",
+        "circulaire 2006-08 — Article 1",
+        "circulaire 2018-14 — Article 3"
+      ]
+    },
+    {
+      "id": "P16",
+      "categorie": "precis",
+      "question": "Quelle part du capital doit être détenue par des non-résidents pour qu'une entreprise ait le statut de non-résident ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.62,
+      "sources_obtenues": [
+        "avis 3 — Article 11",
+        "avis 3 — Article 14",
+        "avis 3 — article 5",
+        "avis 3 — Article 127",
+        "circulaire 2007-23 — Article 6"
+      ]
+    },
+    {
+      "id": "P17",
+      "categorie": "precis",
+      "question": "Quelle part des montants d'un compte spécial « loi n°2007-41 » peut être transférée à l'étranger pendant les six premiers mois ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.44,
+      "sources_obtenues": [
+        "circulaire 2007-19 — Article 9",
+        "circulaire 2007-19 — Article 4",
+        "circulaire 2007-19 — Article 10",
+        "circulaire 2007-19 — Article 2",
+        "circulaire 2007-19 — "
+      ]
+    },
+    {
+      "id": "P18",
+      "categorie": "precis",
+      "question": "Dans quel délai la fiche d'investissement doit-elle être adressée à la Banque Centrale de Tunisie ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.4,
+      "sources_obtenues": [
+        "circulaire 93-05 — I - LES FICHES D'INVESTISSEMENT :",
+        "circulaire 2018-14 — Article 6",
+        "circulaire 2018-14 — article 2",
+        "circulaire 2016-10 — Article 2",
+        "circulaire 93-05 — - par le débit de comptes en devises ou en dinars convertibles de non-résidents ou de résidents."
+      ]
+    },
+    {
+      "id": "P19",
+      "categorie": "precis",
+      "question": "Quel acompte peut être transféré pour des frais de soins à l'étranger avant l'admission du patient ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.65,
+      "sources_obtenues": [
+        "circulaire 93-18 — - à titre d'acompte et selon le cas, soit 50 % du montant d'un devis estimatif établi par le prestataire de services non-résident soit le montant minimum exigé par ce dernier avant l'admission du patient, au cas où les frais de soins ne peuvent pas être déterminés d'avance.",
+        "circulaire 93-18 — ",
+        "circulaire 93-18 — ",
+        "circulaire 93-18 — __intro__",
+        "circulaire 93-18 — "
+      ]
+    },
+    {
+      "id": "P20",
+      "categorie": "precis",
+      "question": "Quelle dotation en devises est accordée aux chauffeurs de transport routier international par voyage ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.3,
+      "sources_obtenues": [
+        "circulaire 94-07 — - Dotation en devises à concurrence de 750 D par voyage pour la couverture des frais de séjour des chauffeurs et des convoyeurs et des frais des camions à l'étranger (achat de carburants et lubrifiants, frais de péage d'autoroute, de stationnement, etc.)",
+        "circulaire 94-07 — - dotations en devises allouées aux chauffeurs de camions ;",
+        "circulaire 94-07 — ",
+        "circulaire 94-07 — - la contre-valeur en dinars des devises importées par le transporteur routier non-résident à titre d'avances sur les frais de voyage de ses véhicules en Tunisie.",
+        "circulaire 94-07 — - 2°) Les dépenses de chaque voyage à l'étranger des véhicules du transporteur résident peuvent être réglées au moyen des recettes collectées par un même représentant au titre soit du même voyage soit d'autres voyages de ces véhicules et si ces recettes sont insuffisantes, au moyen des avances faites par le transporteur routier résident ou par son représentant."
+      ]
+    },
+    {
+      "id": "P21",
+      "categorie": "precis",
+      "question": "Dans quel délai les avances faites pour le compte de non-résidents en règlement du fret doivent-elles être rapatriées ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.41,
+      "sources_obtenues": [
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:",
+        "circulaire 94-07 — - les avances faites pour le compte de nonrésidents par:",
+        "circulaire 94-07 — ",
+        "circulaire 94-07 — - 2°) Les montants dus aux transporteurs routiers résidents par les transporteurs routiers non-résidents au titre de la répartition du résultat net d'exploitation doivent être rapatriés au plus tard un mois à compter de leur date d'exigibilité.",
+        "circulaire 94-07 — - 2°) Les consignataires de navires peuvent régler les dépenses de toute escale des navires des armateurs non-résidents qu'ils représentent au moyen des recettes de la même escale ou de celles collectées au titre d'autres escales de ces navires et si ces recettes sont insuffisantes, faire des avances pour le compte de l'armateur non-résident."
+      ]
+    },
+    {
+      "id": "P22",
+      "categorie": "precis",
+      "question": "Combien de devises un voyageur non-résident peut-il exporter matériellement par voyage ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.64,
+      "sources_obtenues": [
+        "circulaire 94-13 — Article 10 bis",
+        "avis  — Article 1",
+        "circulaire 94-13 — Article 9",
+        "circulaire 94-13 — Article 10",
+        "circulaire 94-13 — article 11"
+      ]
+    },
+    {
+      "id": "P23",
+      "categorie": "precis",
+      "question": "Combien de temps un sous-délégataire de change doit-il conserver ses carnets d'opérations ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.63,
+      "sources_obtenues": [
+        "circulaire 87-25 — Article 12",
+        "circulaire 87-25 — Article 17",
+        "circulaire 87-25 — Article 13",
+        "circulaire 2016-10 — - conserver dans des dossiers accessibles pour les besoins du contrôle pour une durée minimale de 10 ans, une copie de tous les documents exigés pour la réalisation des opérations de change manuel ;",
+        "circulaire 87-25 — Article 11"
+      ]
+    },
+    {
+      "id": "P24",
+      "categorie": "precis",
+      "question": "Dans quel délai un résident doit-il déclarer des avoirs acquis à l'étranger ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.52,
+      "sources_obtenues": [
+        "circulaire 87-37 — - 6 mois à partir de la date de création par les personnes morales étrangères d'un nouvel établissement en Tunisie.",
+        "loi 76-18 — Article 16",
+        "circulaire 87-37 — - 6 mois à compter de la date d'acquisition d'avoirs à l'étranger pour les personnes physiques ou morales tunisiennes résidentes et les personnes morales étrangères pour leurs établissements résidents en Tunisie ;",
+        "circulaire 2017-04 — Article 16",
+        "loi 76-18 — - le décret du 2 mai 1946 relatif au recensement des avoirs à l'étranger ;"
+      ]
+    },
+    {
+      "id": "P25",
+      "categorie": "precis",
+      "question": "En dessous de quel montant les avoirs à l'étranger sont-ils dispensés de déclaration ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.69,
+      "sources_obtenues": [
+        "loi 76-18 — Article 16",
+        "decret 77-608 — article 16",
+        "decret 77-608 — Article 22",
+        "circulaire 87-37 — - tout acte de gestion affectant les avoirs régulièrement détenus à l'étranger.",
+        "decret 77-608 — Article 16"
+      ]
+    },
+    {
+      "id": "P26",
+      "categorie": "precis",
+      "question": "Que devient le délai d'examen d'un dossier lorsque la Banque Centrale demande un document complémentaire ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.83,
+      "sources_obtenues": [
+        "circulaire 98-02 — Article 2",
+        "circulaire 98-02 — article 21 bis (nouveau)",
+        "circulaire 2016-10 — Article 2",
+        "circulaire 87-02 — - dans un délai de 10 jours à compter de leur réclamation éventuelle par la Banque Centrale de Tunisie, les originaux des demandes de retrait et de versement établies par la clientèle non-résidente 2 .",
+        "circulaire 93-10 — "
+      ]
+    },
+    {
+      "id": "P27",
+      "categorie": "precis",
+      "question": "Quel est le montant de la garantie bancaire exigée pour ouvrir un bureau de change ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.8,
+      "sources_obtenues": [
+        "circulaire 2016-10 — article 54",
+        "circulaire 2016-10 — article 2",
+        "circulaire 2020-13 — Article 9",
+        "circulaire 2016-10 — Article 8 nouveau",
+        "circulaire 2016-10 — Article 9"
+      ]
+    },
+    {
+      "id": "P28",
+      "categorie": "precis",
+      "question": "Après l'autorisation, dans quel délai un bureau de change doit-il commencer son activité ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.62,
+      "sources_obtenues": [
+        "circulaire 2016-10 — article premier",
+        "circulaire 2016-10 — Article 10",
+        "circulaire 2016-10 — Article 13",
+        "circulaire 2016-10 — Article 12",
+        "circulaire 2016-10 — Article 3 nouveau"
+      ]
+    },
+    {
+      "id": "P29",
+      "categorie": "precis",
+      "question": "Quel seuil de chiffre d'affaires en devises définit une entreprise non exportatrice pour les investissements à l'étranger ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.96,
+      "sources_obtenues": [
+        "avis  — Article 3(nouveau)",
+        "circulaire 2005-05 — Article 3 (nouveau)",
+        "avis  — Article 2(nouveau)",
+        "circulaire 2005-05 — article premier",
+        "circulaire 2005-05 — article premier"
+      ]
+    },
+    {
+      "id": "P30",
+      "categorie": "precis",
+      "question": "Dans quel délai les intermédiaires agréés doivent-ils transmettre à la BCT l'état trimestriel des transferts au titre des investissements à l'étranger ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.79,
+      "sources_obtenues": [
+        "circulaire 2018-14 — Article 13",
+        "circulaire 2007-23 — Article 11",
+        "circulaire 2007-09 — Article 19",
+        "circulaire 94-03 — IV- RECOUVREMENT DES CHEQUES ET EFFETS PAYABLES A L'ETRANGER",
+        "circulaire 2018-14 — Article 15"
+      ]
+    },
+    {
+      "id": "C01",
+      "categorie": "composite",
+      "question": "Quel est le montant de l'allocation touristique et quelles sont les conditions pour l'obtenir ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.48,
+      "sources_obtenues": [
+        "circulaire 2007-04 — Article 3",
+        "circulaire 2007-04 — Article 22",
+        "circulaire 2007-04 — Article 8",
+        "circulaire 2007-15 — Article 2",
+        "circulaire 2007-15 — Article 7"
+      ]
+    },
+    {
+      "id": "C02",
+      "categorie": "composite",
+      "question": "Quel est le délai de rapatriement des recettes d'exportation et quelles sont les sanctions en cas d'infraction ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.8,
+      "sources_obtenues": [
+        "circulaire 94-14 — Article 16",
+        "circulaire 94-14 — Article 17",
+        "circulaire 2016-08 — Article 4 (nouveau)",
+        "loi 76-18 — Article 20",
+        "circulaire 2001-01 — Article 15"
+      ]
+    },
+    {
+      "id": "C03",
+      "categorie": "composite",
+      "question": "Quel montant de devises en billets peut-on exporter par voyage et dans quel délai faut-il rétrocéder les devises non utilisées ?",
+      "source_doc": false,
+      "source_article": null,
+      "secondes": 0.78,
+      "sources_obtenues": [
+        "circulaire 94-13 — Article 10 bis",
+        "avis  — Article 1",
+        "circulaire 2007-04 — Article 142",
+        "circulaire 2016-10 — article 3",
+        "circulaire 2016-10 — article 3"
+      ]
+    },
+    {
+      "id": "C04",
+      "categorie": "composite",
+      "question": "Quelle est la limite pour les non-résidents sur les bons du trésor assimilables et quelle est celle sur les obligations des sociétés cotées ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.59,
+      "sources_obtenues": [
+        "circulaire 2004-03 — Article 1",
+        "decret 77-608 — Article 21 bis",
+        "circulaire 2004-03 — ",
+        "circulaire 2006-08 — Article 1",
+        "inconnu  — - -Circulaire aux I.A. n°2004-03 du 19 juillet 2004 relative à la fixation des limites du taux de souscription et à l'acquisition des bons du trésor assimilables par les étrangers non-résidents"
+      ]
+    },
+    {
+      "id": "S01",
+      "categorie": "suivi",
+      "question": "Et pour un enfant de moins de dix ans ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.79,
+      "sources_obtenues": [
+        "circulaire 2007-04 — Article 4",
+        "circulaire 2007-04 — Article 3",
+        "circulaire 2005-05 — article 2",
+        "circulaire 2007-23 — article 2",
+        "avis 3 — "
+      ]
+    },
+    {
+      "id": "S02",
+      "categorie": "suivi",
+      "question": "Et quelles sanctions si on ne le respecte pas ?",
+      "source_doc": true,
+      "source_article": true,
+      "secondes": 0.53,
+      "sources_obtenues": [
+        "loi 76-18 — Article 35",
+        "decret 77-608 — Article 44",
+        "loi 76-18 — Article 37",
+        "circulaire 94-14 — - Une lettre de voiture si le transport est effectué par la voie ferroviaire ou la voie routière,",
+        "loi 76-18 — Article 38"
+      ]
+    },
+    {
+      "id": "S03",
+      "categorie": "suivi",
+      "question": "Et si je ne dépense pas tout, que dois-je faire des devises qui restent ?",
+      "source_doc": true,
+      "source_article": false,
+      "secondes": 0.68,
+      "sources_obtenues": [
+        "circulaire 86-05 — ",
+        "circulaire 2007-04 — Article 142",
+        "circulaire 94-13 — Article 9",
+        "circulaire 87-25 — Article 17",
+        "circulaire 2016-08 — - Je rapatrierai les reliquats non utilisés et je les rétrocéderai en dinar dans les délais prescrits par la réglementation des changes en vigueur."
+      ]
+    },
+    {
+      "id": "N02",
+      "categorie": "notion_generale",
+      "question": "Qu'est-ce qu'un résident au sens de la réglementation des changes ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.68,
+      "sources_obtenues": [
+        "circulaire 2007-04 — Article 2",
+        "avis 3 — Article 127",
+        "avis 3 — Article 109",
+        "avis 3 — ",
+        "loi 76-18 — Article 22"
+      ]
+    },
+    {
+      "id": "N03",
+      "categorie": "notion_generale",
+      "question": "Qu'est-ce qu'une option de change ?",
+      "source_doc": true,
+      "source_article": null,
+      "secondes": 0.59,
+      "sources_obtenues": [
+        "circulaire 2021-02 — Article 10",
+        "circulaire 2021-02 — Article 9",
+        "circulaire 2021-02 — Article 14",
+        "circulaire 2021-02 — Article 16",
+        "circulaire 2021-02 — Article 12"
+      ]
+    }
+  ]
+}

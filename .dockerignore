@@ -21,6 +21,10 @@ testing/
 preprocessing/
 moteur_rag/
 
+# Interface React : image séparée (frontend/Dockerfile)
+frontend/
+.github/
+
 # Divers
 .git/
 .gitignore

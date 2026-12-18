@@ -204,6 +204,10 @@ class MemoryStore:
             c.execute("UPDATE users SET failed_logins = 0, locked_until = 0 WHERE id = ?", (row["id"],))
         return {"id": row["id"], "username": row["username"]}
 
+    def user_exists(self, user_id: int) -> bool:
+        with self._conn() as c:
+            return c.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is not None
+
     def delete_user(self, user_id: int) -> None:
         """Droit à l'effacement : supprime le compte, le profil et tout l'historique."""
         with self._conn() as c:

@@ -4,7 +4,7 @@ import re
 import pickle
 import unicodedata
 from collections import defaultdict
-from config import CROSS_REF_PATTERNS, RETRIEVER_DEVICE
+from config import CROSS_REF_PATTERNS, RETRIEVER_DEVICE, RETRIEVER_HALF
 
 
 from sentence_transformers import SentenceTransformer, CrossEncoder
@@ -136,14 +136,24 @@ def load_or_build_bm25(children: list):
 
 
 
+def _model_kwargs() -> dict:
+    """Demi-précision sur GPU : mémoire divisée par deux, laisse la place au LLM local."""
+    import torch
+    on_gpu = RETRIEVER_DEVICE != "cpu" and torch.cuda.is_available()
+    if RETRIEVER_HALF and on_gpu:
+        return {"torch_dtype": torch.float16}
+    return {}
+
+
 def load_resources() -> tuple:
    
     logger.info("  Chargement BGE-M3...")
-    embed_model = SentenceTransformer(EMBED_MODEL, device=RETRIEVER_DEVICE)
+    embed_model = SentenceTransformer(EMBED_MODEL, device=RETRIEVER_DEVICE, model_kwargs=_model_kwargs())
 
 
     logger.info("  Chargement CrossEncoder (reranker)...")
-    reranker = CrossEncoder(RERANKER_MODEL, max_length=RERANKER_MAX_LEN, device=RETRIEVER_DEVICE)
+    reranker = CrossEncoder(RERANKER_MODEL, max_length=RERANKER_MAX_LEN, device=RETRIEVER_DEVICE,
+                            model_kwargs=_model_kwargs())
 
 
     logger.info("  Connexion ChromaDB...")
