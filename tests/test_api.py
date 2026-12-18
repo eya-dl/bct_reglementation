@@ -150,6 +150,14 @@ def test_un_utilisateur_ne_voit_pas_les_conversations_d_un_autre(client):
     assert client.get("/api/conversations", headers=h_bob).json() == []
 
 
+def test_suppression_du_compte_efface_tout_et_invalide_le_jeton(client, memoire_temporaire):
+    h = inscrire(client)
+    client.post("/api/ask", json={"question": "Q"}, headers=h)
+    assert client.delete("/api/me", headers=h).status_code == 204
+    assert client.get("/api/me", headers=h).status_code == 401          # jeton encore signé, compte disparu
+    assert client.post("/api/auth/login", json={"username": "alice", "password": "motdepasse-solide"}).status_code == 401
+
+
 def test_suppression_d_une_conversation(client):
     h = inscrire(client)
     cid = client.post("/api/ask", json={"question": "Q"}, headers=h).json()["conversation_id"]

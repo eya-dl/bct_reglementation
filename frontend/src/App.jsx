@@ -4,6 +4,8 @@ import Login from "./components/Login.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import Chat from "./components/Chat.jsx";
 
+const SOURCES_KEY = "bct_show_sources";
+
 export default function App() {
   const [user, setUser] = useState(null);           // { id, username, profile }
   const [checking, setChecking] = useState(Boolean(session.token));
@@ -12,7 +14,8 @@ export default function App() {
   const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [showSources, setShowSources] = useState(localStorage.getItem(SOURCES_KEY) !== "false");
 
   const logout = useCallback(() => {
     session.clear();
@@ -20,6 +23,7 @@ export default function App() {
     setConversations([]);
     setConversationId(null);
     setMessages([]);
+    setNotice("");
   }, []);
 
   const loadConversations = useCallback(() => api.conversations().then(setConversations), []);
@@ -39,13 +43,17 @@ export default function App() {
 
   async function onAuthenticated() {
     setUser(await api.me());
+    setConversationId(null);
+    setMessages([]);
     await loadConversations();
   }
 
   async function openConversation(id) {
-    setError("");
+    if (pending) return;
+    setNotice("");
     setConversationId(id);
-    setMessages(id ? await api.messages(id) : []);
+    const loaded = id ? await api.messages(id) : [];
+    setMessages(loaded.map((m) => ({ ...m, sources: m.sources || [] })));
   }
 
   async function deleteConversation(id) {
@@ -59,25 +67,38 @@ export default function App() {
     setUser((u) => ({ ...u, profile }));
   }
 
+  async function deleteAccount() {
+    await api.deleteAccount();
+    logout();
+  }
+
+  function toggleSources(value) {
+    setShowSources(value);
+    localStorage.setItem(SOURCES_KEY, String(value));
+  }
+
   async function ask(question) {
-    setError("");
+    setNotice("");
     setPending(true);
     setMessages((m) => [...m, { role: "user", content: question }]);
     try {
       const res = await api.ask(question, conversationId);
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: res.answer, sources: res.sources, cacheHit: res.cache_hit,
-          validated: res.validated, seconds: res.seconds },
+        { role: "assistant", content: res.answer, sources: res.sources, cacheHit: res.cache_hit },
       ]);
-      if (res.conversation_id !== conversationId) {
-        setConversationId(res.conversation_id);
-      }
+      setConversationId(res.conversation_id);
       loadConversations();
     } catch (e) {
       if (e.status === 401) return logout();
-      setMessages((m) => m.slice(0, -1));      // la question n'a pas abouti : on la retire
-      setError(e.message);
+      if (e.status === 503 || e.status >= 500 || !e.status) {
+        // Panne du service : message d'excuse dans la conversation, comme dans Streamlit
+        setMessages((m) => [...m, { role: "assistant", error: true }]);
+      } else {
+        // Quota, question refusée… : la question n'a pas été traitée
+        setMessages((m) => m.slice(0, -1));
+        setNotice(e.message);
+      }
     } finally {
       setPending(false);
     }
@@ -87,21 +108,26 @@ export default function App() {
   if (!user) return <Login onAuthenticated={onAuthenticated} />;
 
   return (
-    <div className="layout">
+    <div className="bct-layout">
       <Sidebar
         user={user}
         options={options}
         conversations={conversations}
         currentId={conversationId}
+        showSources={showSources}
+        onToggleSources={toggleSources}
         onSelect={openConversation}
         onDelete={deleteConversation}
         onSaveProfile={saveProfile}
+        onDeleteAccount={deleteAccount}
         onLogout={logout}
       />
       <Chat
+        username={user.username}
         messages={messages}
         pending={pending}
-        error={error}
+        notice={notice}
+        showSources={showSources}
         maxChars={options.max_question_chars}
         onAsk={ask}
       />

@@ -52,6 +52,7 @@ export const api = {
   register: (username, password) => request("POST", "/auth/register", { username, password }),
   login: (username, password) => request("POST", "/auth/login", { username, password }),
   me: () => request("GET", "/me"),
+  deleteAccount: () => request("DELETE", "/me"),
   saveProfile: (profil, niveau) => request("PUT", "/me/profile", { profil, niveau }),
   conversations: () => request("GET", "/conversations"),
   messages: (id) => request("GET", `/conversations/${id}`),

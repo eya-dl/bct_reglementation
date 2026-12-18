@@ -127,7 +127,7 @@ cd frontend; npm install; npm run dev           # http://localhost:5173
 |---|---|---|
 | GET | `/api/health`, `/api/options` | état du service, profils et niveaux (publics) |
 | POST | `/api/auth/register`, `/api/auth/login` | renvoie un jeton de session signé |
-| GET / PUT | `/api/me`, `/api/me/profile` | utilisateur courant, profil |
+| GET / DELETE / PUT | `/api/me`, `/api/me/profile` | utilisateur courant, suppression du compte, profil |
 | GET / DELETE | `/api/conversations[/{id}]` | historique de l'utilisateur |
 | POST | `/api/ask` | question → réponse, sources, validation |
 

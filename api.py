@@ -10,7 +10,7 @@ Points d'accès (préfixe /api) :
     GET    /health                       état du service (public)
     GET    /options                      profils et niveaux disponibles (public)
     POST   /auth/register | /auth/login  → jeton de session
-    GET    /me              PUT /me/profile
+    GET|DELETE /me              PUT /me/profile
     GET    /conversations   GET|DELETE /conversations/{id}
     POST   /ask                          pose une question (crée la conversation si besoin)
 
@@ -123,16 +123,18 @@ def read_token(token: str) -> dict | None:
     return payload if payload.get("exp", 0) > time.time() else None
 
 
-def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> dict:
+def store() -> memory.MemoryStore:
+    return memory.get_store()
+
+
+def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+                 db: memory.MemoryStore = Depends(store)) -> dict:
     payload = read_token(credentials.credentials) if credentials else None
-    if payload is None:
+    # Un jeton valide d'un compte supprimé depuis ne donne plus accès à rien
+    if payload is None or not db.user_exists(payload["uid"]):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session absente ou expirée.",
                             headers={"WWW-Authenticate": "Bearer"})
     return {"id": payload["uid"], "username": payload["usr"]}
-
-
-def store() -> memory.MemoryStore:
-    return memory.get_store()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -218,6 +220,12 @@ def login(body: Credentials, db: memory.MemoryStore = Depends(store)):
 @app.get("/api/me", tags=["utilisateur"])
 def me(user: dict = Depends(current_user), db: memory.MemoryStore = Depends(store)):
     return {**user, "profile": db.get_profile(user["id"])}
+
+
+@app.delete("/api/me", status_code=204, tags=["utilisateur"])
+def delete_account(user: dict = Depends(current_user), db: memory.MemoryStore = Depends(store)):
+    """Droit à l'effacement : compte, profil et toutes les conversations."""
+    db.delete_user(user["id"])
 
 
 @app.put("/api/me/profile", response_model=Profile, tags=["utilisateur"])
